@@ -1,0 +1,167 @@
+/*******************************************************************************
+ * "In the News" page (_pages/press.md, data in _data/press.yml).
+ * Uses the global theme tokens so it follows light/dark mode automatically.
+ ******************************************************************************/
+
+.press-back {
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+  a { color: var(--global-text-color-light); }
+  a:hover { color: var(--global-theme-color); text-decoration: none; }
+}
+
+.press-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 1.5rem;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--global-divider-color);
+    border-radius: 999px;
+    font-size: 0.85rem;
+    color: var(--global-text-color);
+    &:hover {
+      border-color: var(--global-theme-color);
+      color: var(--global-theme-color);
+      text-decoration: none;
+    }
+    span {
+      font-variant-numeric: tabular-nums;
+      color: var(--global-text-color-light);
+      font-size: 0.75rem;
+    }
+  }
+}
+
+.press-section {
+  margin-top: 2rem;
+  scroll-margin-top: 4.5rem; // clear the fixed navbar when jumping from the TOC
+}
+
+.press-section-title {
+  margin-bottom: 0.1rem;
+  font-weight: 600;
+}
+
+.press-section-sub {
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--global-text-color-light);
+}
+
+.press-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-left: 2px solid var(--global-divider-color);
+}
+
+.press-item {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 1rem;
+  padding: 0.75rem 0 0.75rem 1rem;
+  position: relative;
+
+  // timeline dot
+  &::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 1.15rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--global-bg-color);
+    border: 2px solid var(--global-theme-color);
+  }
+
+  & + & { border-top: 1px solid var(--global-divider-color); }
+}
+
+.press-date {
+  padding-top: 0.1rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--global-text-color-light);
+  white-space: nowrap;
+}
+
+.press-nodate { font-style: italic; opacity: 0.8; }
+
+.press-title {
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.press-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--global-text-color-light);
+}
+
+.press-type,
+.press-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+}
+
+.press-type { color: var(--global-theme-color); }
+.press-team { color: var(--global-text-color-light); font-weight: 500; }
+
+.press-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  color: var(--global-text-color);
+  opacity: 0.85;
+}
+
+.press-footnote {
+  margin-top: 2rem;
+  font-size: 0.8rem;
+  color: var(--global-text-color-light);
+}
+
+.press-callout {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  margin: 1rem 0;
+  border: 1px solid var(--global-divider-color);
+  border-left: 3px solid var(--global-theme-color);
+  border-radius: 6px;
+  color: var(--global-text-color);
+  i { color: var(--global-theme-color); }
+  &:hover {
+    border-color: var(--global-theme-color);
+    color: var(--global-text-color);
+    text-decoration: none;
+  }
+  span { color: var(--global-text-color-light); font-size: 0.85rem; }
+}
+
+@media (max-width: 576px) {
+  .press-item {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+}

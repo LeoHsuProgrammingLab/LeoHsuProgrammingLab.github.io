@@ -46,6 +46,8 @@ visited_states:
     note:
   - code: CO
     note:
+  - code: IL
+    note:
 
 # The name the US appears under, in the collage and in the folder tree.
 us_country: United States

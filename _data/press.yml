@@ -1,0 +1,191 @@
+# Press & media coverage, rendered by _pages/press.md (/beyond/press/).
+#
+# Each section is one team/era. Items are listed oldest → newest.
+#   date:   YYYY-MM-DD, YYYY-MM, or YYYY. Leave empty if the page shows no date.
+#   type:   article | video | forum | stats
+#   team:   true when the piece covers the team but does not name me directly.
+#   note:   one-line English summary.
+
+- id: chsh
+  title: Changhua Senior High School
+  subtitle: 彰化高中籃球隊 · HBL Division B · 2014–2017
+  items:
+    - date: "2016-04-09"
+      type: forum
+      team: true
+      title: "[爆卦] 彰化高中拿下HBL乙組全國冠軍"
+      outlet: PTT Gossiping (Disp BBS mirror)
+      url: https://disp.cc/b/Gossiping/9llC
+      note: Alumni react live as Changhua wins the 104 HBL Division B national title in a final decided in the closing seconds.
+
+    - date: ""
+      type: article
+      title: "紅色閃電，“彰”顯神威"
+      outlet: 運動視界 Sports Vision
+      url: https://www.sportsv.net/articles/39852
+      note: Changhua's run to a second HBL Division B crown, anchored by the backcourt pairing of Hsu and 王振原.
+
+    - date: ""
+      type: article
+      title: "HBL甲組光環反思，彰化高中的素人籃球夢"
+      outlet: Hoop Taiwan (Medium)
+      url: https://medium.com/@hooptaiwan/hbl%E7%94%B2%E7%B5%84%E5%85%89%E7%92%B0%E5%8F%8D%E6%80%9D-%E5%BD%B0%E5%8C%96%E9%AB%98%E4%B8%AD%E7%9A%84%E7%B4%A0%E4%BA%BA%E7%B1%83%E7%90%83%E5%A4%A2-ae4d086c9f85
+      note: A reflection on Changhua's non-scholarship basketball program and what HBL Division A prestige means for it.
+
+    - date: "2017-03-07"
+      type: article
+      title: "學測失利 彰中籃球隊長許致銓繁星上台大"
+      outlet: 中時新聞網 China Times
+      url: https://www.chinatimes.com/realtimenews/20170307006624-260405
+      note: The math–science class captain is admitted to NTU Forestry through the Stars program while leading the team into the HBL regional round.
+
+    - date: "2017-03-07"
+      type: article
+      title: "學測64級分 他「帶球上籃」進台大"
+      outlet: 自由時報 Liberty Times
+      url: https://news.ltn.com.tw/news/life/breakingnews/1996057
+      note: Profile of the point guard and captain who balanced three years of varsity basketball with academics on the way to NTU.
+
+    - date: "2017-03"
+      type: forum
+      title: "[新聞] 愛打球又會讀書 那個考上台大的彰中控衛－許致銓"
+      outlet: Meteor 學生社群 (repost of DJ HOOP interview)
+      url: https://meteor.today/article/7eRyfH
+      note: Interview on running the point for Changhua, the backcourt with shooter 王振原, and getting into NTU.
+
+- id: ntu
+  title: National Taiwan University Owls
+  subtitle: 臺大男籃 · UBA · 2017–2022
+  items:
+    - date: "2017-09-20"
+      type: forum
+      title: "[情報] 台大男籃新一屆新血加入"
+      outlet: PTT basketballTW
+      url: https://www.ptt.cc/bbs/basketballTW/M.1505909795.A.EEF.html
+      note: Fans introduce NTU's incoming freshmen, including the Changhua point guard who earned a spot through open tryouts.
+
+    - date: ""
+      type: article
+      title: "台大面臨換血陣痛期 新人表現亮眼"
+      outlet: 運動視界 Sports Vision
+      url: https://www.sportsv.net/articles/46117
+      note: NTU rebuilds after graduations, and the freshman point guard steps into the starting lineup without rookie jitters.
+
+    - date: "2019"
+      type: stats
+      title: "UBA 108學年 公開男二級 — 臺灣大學 球隊頁"
+      outlet: UBA 大專籃球聯賽 攻守記錄網
+      url: https://uba.tw/SecondAndGeneral/108/%E5%85%AC%E9%96%8B%E7%94%B7%E4%BA%8C%E7%B4%9A/Team/Index/4b528c61-b916-4cec-a43b-aaeb017bc693
+      note: Official roster and box-score stats for the 2019–20 season (#4, guard, Forestry).
+
+    - date: "2020-05-13"
+      type: article
+      title: "戰到最後一刻 臺大四分差氣走交大奪分組冠軍"
+      outlet: SSU 大專學生運動網
+      url: http://www.ssu.org.tw/News/Detail/35f68972-df06-4dc1-be9a-d5417c549896
+      note: NTU beats NCTU 64–60 to win its group; the captain scores seven straight points in the final two minutes.
+
+    - date: "2021-03-07"
+      type: article
+      title: "末節兩記關鍵三分彈 臺大六分差擊退成大"
+      outlet: SSU 大專學生運動網
+      url: http://www.ssu.org.tw/News/Detail/7049f2fa-3127-44de-b1cb-b540fa92c623
+      note: NTU holds off NCKU 57–51 behind late threes, including a closing three from the captain.
+
+    - date: "2021-03-25"
+      type: article
+      title: "交大要命連續犯規 臺大71:70逆轉交大進軍八強"
+      outlet: SSU 大專學生運動網
+      url: http://www.ssu.org.tw/News/Detail/c9ae9d97-edf1-44d8-be72-2f067efe9569
+      note: A one-point comeback over NCTU at the free-throw line sends NTU to the Division 2 quarterfinals.
+
+    - date: "2021-03-27"
+      type: article
+      title: "台大男籃睽違21年返UBA公開一級 大四生抉擇是否再戰1年"
+      outlet: ETtoday 運動雲
+      url: https://sports.ettoday.net/news/1947551
+      note: NTU returns to UBA Division 1 after 21 years; the seniors, including the captain, weigh whether to play one more season.
+
+    - date: "2021-03-29"
+      type: video
+      title: "升級關鍵戰役❗️謝長霖5記三分彈 許致銓沈穩控球助臺大重返甲一【臺北商大vs臺灣大學】"
+      outlet: LIKE MIKE SPORTS (YouTube)
+      url: https://www.youtube.com/watch?v=ZNYf7sAH7zM
+      note: Highlights of the promotion-clinching quarterfinal at NTUB, in front of a crowd of travelling NTU fans.
+
+    - date: "2021"
+      type: article
+      title: "《109UBA》睽違21年重返一級，台灣大學球隊文化的勝利"
+      outlet: 運動視界 Sports Vision
+      url: https://www.sportsv.net/articles/82435
+      note: How a roster of general-admission students built the team culture that won promotion.
+
+    - date: "2021"
+      type: article
+      title: "相隔21年 台大男籃 重返UBA甲一級"
+      outlet: 人間福報 Merit Times
+      url: https://www.merit-times.com/NewsPage.aspx?unid=622287
+      team: true
+      note: News report on NTU men's basketball returning to Division 1 after 21 years.
+
+    - date: ""
+      type: article
+      title: "UBA二級》從彰中、臺師、臺大 蔡宗儒、許致銓的控衛情、師徒檔"
+      outlet: 麗台運動報 LTSports
+      url: https://www.ltsports.com.tw/article/144331
+      note: Coach 蔡宗儒 and the captain, two point guards who both came through Changhua, on carrying on NTU's point-guard tradition.
+
+    - date: "2021-04-14"
+      type: article
+      title: "【動誌專訪】帶領臺大創睽違21年紀錄 文武雙全籃球學霸許致銓還有這夢！"
+      outlet: 動誌 Sportz
+      url: https://sportz.im/ntuhsu/
+      note: Long-form interview on leading NTU back to Division 1, balancing basketball with study, and plans to study abroad.
+
+    - date: "2021-04-16"
+      type: article
+      title: "睽違21年再戰一級 臺大男籃全一般生的勝利哲學"
+      outlet: SSU 大專學生運動網
+      url: https://www.ssu.org.tw/News/Detail/36973fec-c12a-4307-af30-532590168ce3/
+      note: Feature on the all-general-student roster; the captain talks about mindset and defensive identity.
+
+    - date: "2021-05-01"
+      type: video
+      title: "【UBA】老司機動起來EP12：文武雙全 臺大重返公開一級戰場"
+      outlet: TSNA (YouTube)
+      url: https://www.youtube.com/watch?v=cFGGtNWDhlA
+      note: Episode on NTU's scholar-athletes and the climb back to UBA Division 1.
+
+    - date: "2021-11-23"
+      type: forum
+      title: "[討論] 最強台大是許致銓+劉人豪+白凱文那年嗎?"
+      outlet: PTT basketballTW
+      url: https://www.ptt.cc/bbs/basketballTW/M.1637636744.A.C45.html
+      note: Fans debate whether the Hsu / 劉人豪 / 白凱文 era was NTU's strongest team.
+
+    - date: "2021-11-24"
+      type: video
+      team: true
+      title: "UBA／高材生的逆襲！台大男籃強拉尾盤差點扳倒台師大"
+      outlet: NOWnews (YouTube)
+      url: https://www.youtube.com/watch?v=lqT2pEgApbM
+      note: NTU's first Division 1 season since the promotion — a late rally nearly topples NTNU.
+
+    - date: "2022-01-19"
+      type: video
+      team: true
+      title: "1/19 富邦人壽UBA聯賽 台大、清大正面交鋒"
+      outlet: 緯來體育台 Videoland Sports (YouTube)
+      url: https://www.youtube.com/watch?v=ZoYZ8_4zPSI
+      note: Broadcast preview of NTU vs. NTHU in the Fubon Life UBA league.
+
+- id: other
+  title: Elsewhere
+  subtitle: Tryouts and other appearances
+  items:
+    - date: "2021-03-22"
+      type: video
+      title: "輔仁後衛李沛澄, 林哲霆技壓群雄 乙組神人許致銓現身！【彰化青年隊甄選】"
+      outlet: LIKE MIKE SPORTS (YouTube)
+      url: https://www.youtube.com/watch?v=DxV-DoDU6bY
+      note: Changhua youth team tryouts, where the former HBL Division B guard makes an appearance.

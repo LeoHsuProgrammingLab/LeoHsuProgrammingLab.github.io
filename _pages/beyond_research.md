@@ -16,6 +16,11 @@ Basketball has shaped me since high school. My years on the Changhua Senior High
 
 At NTU, I was a student-athlete and captained the varsity team, the [NTU Owls](https://www.facebook.com/ntubasketballteam/), from 2019 to 2021. We became the only team in Taiwan's history to reach Division 1 without a single basketball-specialized student ([video](https://www.youtube.com/watch?v=cFGGtNWDhlA&list=PLUfT0s3t7xLRbK0RMdu0fdyOxNEkWIQGM&index=1), [article](https://www.sportsv.net/articles/82435)).
 
+{% assign press_page = site.pages | where: "permalink", "/beyond/press/" | first %}
+{% if press_page %}
+<a class="press-callout" href="{{ '/beyond/press/' | relative_url }}"><i class="fa-regular fa-newspaper"></i> <strong>In the News</strong> <span>Articles, videos, and threads from Changhua High and NTU →</span></a>
+{% endif %}
+
 Off the court, I have been a Lakers fan since the 2007-08 season. Kobe Bryant and his Mamba Mentality are my touchstone, and after he retired I came to appreciate Rajon Rondo's game. I also love tactics design, especially zone defense, full-court press and press break, and 5-out motion offense.
 
 ### **My Travel Map**
