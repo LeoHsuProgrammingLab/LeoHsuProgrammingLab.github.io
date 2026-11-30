@@ -18,7 +18,7 @@ bundle exec jekyll build --lsi                   # build into _site/ only
 docker compose up                                # alternative: prebuilt image on http://localhost:8080
 ```
 
-- Ruby 3.3 and Bundler live in the conda env `jekyll`, so run `conda activate jekyll` first. In a non-interactive shell, put the env first on PATH instead: `PATH="$HOME/lib/miniconda3/envs/jekyll/bin:$PATH" bundle exec jekyll build`. Without that, `bundle` resolves to macOS's `/usr/bin/bundle` (Ruby 2.6) and fails with "Could not find 'bundler' (2.5.22)". CI pins Ruby 3.2.2.
+- Ruby 3.3 and Bundler live in the conda env `jekyll`, so run `conda activate jekyll` first. In a non-interactive shell, put the env first on PATH instead: `PATH="$HOME/lib/miniconda3/envs/jekyll/bin:$PATH" bundle exec jekyll build`. Without that, `bundle` resolves to macOS's `/usr/bin/bundle` (Ruby 2.6) and fails with "Could not find 'bundler' (2.5.22)". CI uses the newest Ruby 3.3.x.
 - The first build into an empty `_site/` takes about 30 seconds, because jekyll-imagemagick converts every image under `assets/img/` to WebP. Later builds take about 1 second: the plugin converts an image again only when its WebP in `_site/` is missing or older than the image. So a photo copied with its old timestamp kept (for example with `cp -p`) keeps its old WebP; delete that WebP from `_site/` to force a new one. The repeated "Filtering out legacy 'harmony' option" lines are harmless. When building with `--destination <dir>`, create `<dir>` first, or jekyll-imagemagick crashes in `mkdir`.
 - `jekyll serve` does not reload `_config.yml`, so restart it after editing that file. The Docker entry point restarts on its own.
 - `_config_local.yml` is an optional override (`--config _config.yml,_config_local.yml`). Its `exclude:` replaces the base list instead of merging with it, which is why it repeats the base entries.
@@ -58,7 +58,7 @@ When the user edits files themselves, the running server rebuilds the site on it
 
 ## Deployment
 
-A push to `master` runs `.github/workflows/deploy.yml`. It uses Ruby 3.2.2, runs `JEKYLL_ENV=production bundle exec jekyll build --lsi` and `purgecss -c purgecss.config.js`, and publishes `_site/` to the `gh-pages` branch. Pull requests build but do not deploy. The other workflows (`deploy-image`, `deploy-docker-tag`, `docker-slim`) publish upstream's Docker image and have nothing to do with the site.
+A push to `master` runs `.github/workflows/deploy.yml`. It uses Ruby `'3.3'` (the newest 3.3.x; `ubuntu-latest` runners only offer the newest patch of each Ruby series, so an exact version like `3.2.2` fails in "Setup Ruby"), runs `JEKYLL_ENV=production bundle exec jekyll build --lsi` and `purgecss -c purgecss.config.js`, and publishes `_site/` to the `gh-pages` branch. Pull requests build but do not deploy. The other workflows (`deploy-image`, `deploy-docker-tag`, `docker-slim`) publish upstream's Docker image and have nothing to do with the site.
 
 **PurgeCSS runs only in CI.** It deletes CSS classes that do not appear in the built HTML and JS. A class that exists only at runtime, such as one Leaflet creates or one `travel_map.js` assembles from strings, must be added to `safelist` in `purgecss.config.js`. Otherwise it works locally and is missing in production.
 
