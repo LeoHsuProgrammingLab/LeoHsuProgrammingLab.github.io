@@ -3,7 +3,8 @@
  *
  * A Leaflet map that frames the lower 48, dims everything that is not a visited
  * state, drops a pin on every US national park, and shows a photo collage when
- * a visited state is hovered.
+ * a visited state is hovered. Clicking a place keeps the collage open, with a
+ * Close button and a button that opens a gallery of every photo and caption.
  *
  * Design notes:
  *  - Tiles are requested with detectRetina, so HiDPI screens get the next zoom
@@ -621,6 +622,10 @@
   var spreadEl = null;
   var spreadTimer = null;
   var spreadToken = 0;
+  // The place on show, so a click that pins it can swap in the pinned title
+  // without throwing the photos out a second time.
+  var spreadKey = null;
+  var spreadCard = null;
 
   function ensureSpread() {
     if (!spreadEl) {
@@ -628,9 +633,14 @@
       spreadEl.className = "travel-spread";
       spreadEl.setAttribute("aria-hidden", "true");
       // Only reachable while pinned, since the overlay is otherwise
-      // pointer-events: none. On a touch screen it is the only way out.
-      spreadEl.addEventListener("click", function () {
-        if (pinned) unpin();
+      // pointer-events: none. A click anywhere closes it, the Close button
+      // included; the gallery button also opens the gallery for that place.
+      spreadEl.addEventListener("click", function (e) {
+        if (!pinned) return;
+        var wantsGallery = !!(e.target.closest && e.target.closest("[data-travel-gallery]"));
+        var card = spreadCard;
+        unpin();
+        if (wantsGallery && card) openGallery(card);
       });
       document.body.appendChild(spreadEl);
     }
@@ -810,26 +820,70 @@
     return bottom + title.offsetHeight + SPREAD_TITLE_GAP;
   }
 
-  function showSpread(card, origin) {
-    var photos = (card.photos || []).slice(0, SPREAD_MAX);
-    var el = ensureSpread();
-    window.clearTimeout(spreadTimer);
-
-    var extra = (card.photos || []).length - photos.length;
+  /**
+   * The name block at the foot of the spread. While it only follows the hover
+   * it carries a hint, because the overlay cannot take clicks then. Once pinned
+   * it carries real buttons instead. Both rows get the same min-height in the
+   * stylesheet, so pinning never makes the block taller than the space the
+   * photo layout already left for it.
+   */
+  function spreadTitleHTML(card) {
+    var all = card.photos || [];
+    var extra = all.length - Math.min(all.length, SPREAD_MAX);
 
     var detail = (card.meta || []).slice();
     if (card.note) detail.unshift(card.note);
 
-    var html = '<div class="travel-spread__scrim"></div>';
-    html +=
+    var actions = "";
+    if (pinned) {
+      if (all.length) {
+        actions +=
+          '<button type="button" class="travel-spread__btn travel-spread__btn--primary" data-travel-gallery>' +
+            esc(all.length === 1 ? "See the photo" : "See all " + all.length + " photos") +
+          "</button>";
+      }
+      actions +=
+        '<button type="button" class="travel-spread__btn" data-travel-close>' +
+          '<span aria-hidden="true">\u00d7</span> Close' +
+        "</button>";
+    } else if (canHover) {
+      actions =
+        '<span class="travel-spread__hint">' +
+          (all.length ? "Click to keep this open and see all photos" : "Click to keep this open") +
+        "</span>";
+    }
+
+    return (
       '<div class="travel-spread__title">' +
         '<span class="travel-spread__name">' + esc(card.name) + "</span>" +
         (card.where ? '<span class="travel-spread__where">' + esc(card.where) + "</span>" : "") +
         (detail.length
           ? '<span class="travel-spread__detail">' + esc(detail.join("  \u00b7  ")) + "</span>"
           : "") +
-        (extra > 0 ? '<span class="travel-spread__more">+' + extra + " more</span>" : "") +
-      "</div>";
+        (extra > 0 && !pinned ? '<span class="travel-spread__more">+' + extra + " more</span>" : "") +
+        (actions ? '<div class="travel-spread__actions">' + actions + "</div>" : "") +
+      "</div>"
+    );
+  }
+
+  function showSpread(card, origin) {
+    var photos = (card.photos || []).slice(0, SPREAD_MAX);
+    var el = ensureSpread();
+    window.clearTimeout(spreadTimer);
+
+    // Same place, still on show: only the pinned state changed. Swap the name
+    // block and leave the photos where they landed.
+    var key = (card.where || "") + "|" + card.name;
+    var shownTitle = spreadKey === key && el.querySelector(".travel-spread__title");
+    spreadCard = card;
+    if (shownTitle) {
+      shownTitle.outerHTML = spreadTitleHTML(card);
+      el.classList.toggle("is-pinned", pinned);
+      return true;
+    }
+    spreadKey = key;
+
+    var html = '<div class="travel-spread__scrim"></div>' + spreadTitleHTML(card);
 
     if (!photos.length) {
       html += '<p class="travel-spread__empty">' + esc(NO_PHOTOS_YET) + "</p>";
@@ -874,7 +928,7 @@
             '<img src="' + esc(photo.thumb) + '" data-fallback="' + esc(photo.src) +
               '" alt="' + esc(photo.caption || card.name) + '" decoding="async" />' +
             (photo.caption
-              ? '<figcaption class="travel-spread__caption">' + esc(photo.caption) + "</figcaption>"
+              ? '<figcaption class="travel-spread__caption"><span>' + esc(photo.caption) + "</span></figcaption>"
               : "") +
           "</figure>";
       });
@@ -896,6 +950,7 @@
 
   function hideSpread() {
     spreadToken++; // cancel any open that is still measuring thumbnails
+    spreadKey = null;
     if (!spreadEl || !spreadEl.classList.contains("is-open")) {
       if (spreadEl) {
         spreadEl.classList.remove("is-pinned", "is-empty");
@@ -967,7 +1022,133 @@
   map.on("click", function () {
     if (pinned) unpin();
   });
+
+  /* --------------------------------------------------------------- gallery */
+
+  /**
+   * Every photo of one place in a scrolling sheet, each with its caption
+   * underneath. Opened from the "See all photos" button on a pinned spread.
+   * Captions come from `photo_captions` in _data/travel.yml; a photo without
+   * one simply has no line under it.
+   *
+   * Images use the 480/800/1400 WebP files jekyll-imagemagick writes next to
+   * each photo. A build without ImageMagick has none of them, so a failed
+   * load falls back to the original file.
+   */
+  var galleryEl = null;
+  var galleryTimer = null;
+
+  function galleryIsOpen() {
+    return !!(galleryEl && galleryEl.classList.contains("is-open"));
+  }
+
+  function variant(photo, width) {
+    return photo.thumb.replace(/-480\.webp$/, "-" + width + ".webp");
+  }
+
+  function ensureGallery() {
+    if (!galleryEl) {
+      galleryEl = document.createElement("div");
+      galleryEl.className = "travel-gallery";
+      galleryEl.setAttribute("role", "dialog");
+      galleryEl.setAttribute("aria-modal", "true");
+      galleryEl.setAttribute("aria-labelledby", "travel-gallery-title");
+      galleryEl.setAttribute("aria-hidden", "true");
+      // The empty margin around the sheet and the close button both close it;
+      // a click on a photo or a caption does not.
+      galleryEl.addEventListener("click", function (e) {
+        var onClose = e.target.closest && e.target.closest("[data-travel-close]");
+        if (e.target === galleryEl || onClose) closeGallery();
+      });
+      document.body.appendChild(galleryEl);
+    }
+    return galleryEl;
+  }
+
+  function openGallery(card) {
+    var photos = card.photos || [];
+    if (!photos.length) return;
+    var el = ensureGallery();
+    window.clearTimeout(galleryTimer);
+
+    var detail = (card.meta || []).slice();
+    if (card.note) detail.unshift(card.note);
+
+    var items = photos.map(function (photo) {
+      var srcset =
+        variant(photo, 480) + " 480w, " +
+        variant(photo, 800) + " 800w, " +
+        variant(photo, 1400) + " 1400w";
+      return (
+        '<figure class="travel-gallery__item">' +
+          '<img src="' + esc(variant(photo, 800)) + '" srcset="' + esc(srcset) + '"' +
+            ' sizes="(max-width: 640px) 92vw, (max-width: 1000px) 46vw, 340px"' +
+            ' data-fallback="' + esc(photo.src) + '"' +
+            ' alt="' + esc(photo.caption || card.name) + '" loading="lazy" decoding="async" />' +
+          (photo.caption
+            ? '<figcaption class="travel-gallery__caption">' + esc(photo.caption) + "</figcaption>"
+            : "") +
+        "</figure>"
+      );
+    }).join("");
+
+    el.innerHTML =
+      '<button type="button" class="travel-gallery__close" data-travel-close aria-label="Close gallery">' +
+        '<span aria-hidden="true">×</span>' +
+      "</button>" +
+      '<div class="travel-gallery__sheet">' +
+        '<header class="travel-gallery__head">' +
+          (card.where ? '<p class="travel-gallery__where">' + esc(card.where) + "</p>" : "") +
+          '<h2 class="travel-gallery__name" id="travel-gallery-title">' + esc(card.name) + "</h2>" +
+          (detail.length
+            ? '<p class="travel-gallery__detail">' + esc(detail.join("  ·  ")) + "</p>"
+            : "") +
+          '<p class="travel-gallery__count">' +
+            esc(plural(photos.length, "photograph", "photographs")) +
+          "</p>" +
+        "</header>" +
+        '<div class="travel-gallery__grid">' + items + "</div>" +
+      "</div>";
+
+    Array.prototype.forEach.call(el.querySelectorAll("img[data-fallback]"), function (img) {
+      img.addEventListener("error", function onError() {
+        img.removeEventListener("error", onError);
+        img.removeAttribute("srcset");
+        img.src = img.getAttribute("data-fallback");
+      });
+    });
+
+    el.scrollTop = 0;
+    el.setAttribute("aria-hidden", "false");
+    document.documentElement.classList.add("travel-gallery-open");
+    void el.offsetWidth; // commit the closed state so the fade-in runs
+    el.classList.add("is-open");
+    el.querySelector(".travel-gallery__close").focus({ preventScroll: true });
+  }
+
+  function closeGallery() {
+    if (!galleryIsOpen()) return;
+    galleryEl.classList.remove("is-open");
+    galleryEl.setAttribute("aria-hidden", "true");
+    document.documentElement.classList.remove("travel-gallery-open");
+    window.clearTimeout(galleryTimer);
+    galleryTimer = window.setTimeout(function () {
+      if (!galleryIsOpen()) galleryEl.innerHTML = "";
+    }, 400);
+  }
+
   document.addEventListener("keydown", function (e) {
+    if (galleryIsOpen()) {
+      if (e.key === "Escape") {
+        closeGallery();
+      } else if (e.key === "Tab") {
+        // The close button is the only control in the dialog, so keep focus
+        // there rather than letting Tab wander into the page underneath.
+        e.preventDefault();
+        galleryEl.querySelector(".travel-gallery__close").focus();
+      }
+      return;
+    }
     if (e.key === "Escape" && pinned) unpin();
   });
 

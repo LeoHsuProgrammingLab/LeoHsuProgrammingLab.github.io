@@ -260,7 +260,7 @@
   lat: 41.2417
   lng: -81.5497
   gateway: Akron, OH
-  visited: false
+  visited: true
 - name: Crater Lake National Park
   state: OR
   lat: 42.9119

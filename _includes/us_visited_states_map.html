@@ -63,7 +63,8 @@
   </ul>
 
   <p class="travel-map__caption travel-map__caption--hint">
-    Hover a lit-up place for photos. Drag to pan, click the map then scroll to zoom.
+    Hover a lit-up place for photos, or click it to keep them open and see them all.
+    Drag to pan, click the map then scroll to zoom.
     World and USA reframe the map; Parks and Labels quieten it down.
   </p>
   <p class="travel-map__caption">
@@ -149,6 +150,10 @@
   </script>
 </div>
 
+{%- comment -%} Italic serif for photo captions and the gallery title ($travel-serif). {%- endcomment -%}
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,500;1,600&display=swap">
 <link rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/leaflet@{{ site.leaflet.version }}/dist/leaflet.css"
       integrity="{{ site.leaflet.integrity.css }}" crossorigin="anonymous" />

@@ -48,6 +48,10 @@ visited_states:
     note:
   - code: IL
     note:
+  - code: IN
+    note:
+  - code: OH
+    note:
 
 # The name the US appears under, in the collage and in the folder tree.
 us_country: United States
@@ -117,8 +121,9 @@ abroad:
         lat: -22.9111
         lng: -43.2056
 
-# Optional captions for individual photos, keyed by file name.
-# Example:
+# Optional captions for individual photos, keyed by file name. A caption shows
+# under the photo in the gallery ("See all photos") and on the hover card.
+# A photo with no caption shows no text. Example:
 #   photo_captions:
 #     "gateway-arch-sunrise.jpg": Sunrise under the Arch, 6:10 am.
 photo_captions: {}

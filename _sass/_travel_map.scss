@@ -486,6 +486,10 @@
  * covering the screen cannot steal the hover that is keeping it open.
  ******************************************************************************/
 
+// Captions and the gallery title. Loaded from Google Fonts by
+// _includes/us_visited_states_map.html; the fallbacks keep the same mood.
+$travel-serif: "Cormorant Garamond", "Cormorant", Garamond, "Times New Roman", serif;
+
 .travel-spread {
   position: fixed;
   inset: 0;
@@ -501,10 +505,72 @@
     transition: opacity 0.25s ease, visibility 0s;
   }
 
-  // Tapped open on a touch screen, where there is no hover to hold it.
+  // Clicked or tapped open, so it stays until closed and takes clicks.
   &.is-pinned {
     pointer-events: auto;
     cursor: zoom-out;
+  }
+
+  // Hint (while hovering) or buttons (once pinned). Same min-height in both
+  // cases, so the name block does not grow into the photos when it is pinned.
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 2.5rem;
+    margin-top: 0.55rem;
+  }
+
+  &__hint {
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    color: #dfe5ef;
+    opacity: 0.85;
+  }
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.42rem 1.05rem;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: #ffffff;
+    background-color: rgba(10, 12, 18, 0.6);
+    text-shadow: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+
+    span {
+      font-size: 1.15rem;
+      line-height: 1;
+      color: inherit; // the theme colours every span with the page text colour
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: #0b0d12;
+      background-color: #ffffff;
+      border-color: #ffffff;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #ffd873;
+      outline-offset: 2px;
+    }
+
+    &--primary {
+      color: #1a1406;
+      background-color: #ffd873;
+      border-color: #ffd873;
+    }
   }
 
   &__scrim {
@@ -533,6 +599,10 @@
     flex-direction: column;
     align-items: center;
     gap: 0.15rem;
+    // Sized to its content. Left alone, `left: 50%` caps the width at half the
+    // screen, and on a phone the buttons then break onto two lines.
+    width: max-content;
+    max-width: 92vw;
     padding: 0.7rem 2.2rem 0.85rem;
     text-align: center;
     opacity: 0;
@@ -571,6 +641,7 @@
   }
 
   &__detail {
+    max-width: 36rem; // a long note still wraps now that the block sizes to its content
     margin-top: 0.3rem;
     font-size: 0.88rem;
     line-height: 1.45;
@@ -661,12 +732,225 @@
       scale(1) rotate(var(--rot));
   }
 
+  // Laid over the foot of the photo rather than under it. The scatter layout
+  // reserves room for the photo only, so a caption below it would push into
+  // the next photo. Two lines at most; the gallery shows the full text. The
+  // limit sits on the inner span: on the padded figcaption, part of a third
+  // line would show through the bottom padding.
   &__caption {
-    padding: 0.4rem 0.55rem;
-    font-size: 0.74rem;
-    line-height: 1.35;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 1.4rem 0.65rem 0.45rem;
+
+    // `inherit` because the theme colours every span with the page text colour.
+    span {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      color: inherit;
+    }
+
+    font-family: $travel-serif;
+    font-size: 0.95rem;
+    font-style: italic;
+    font-weight: 500;
+    line-height: 1.3;
     color: #ffffff;
-    background-color: rgba(6, 8, 13, 0.85);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    background: linear-gradient(to top, rgba(6, 8, 13, 0.88) 0%, rgba(6, 8, 13, 0.6) 55%, rgba(6, 8, 13, 0) 100%);
+  }
+}
+
+/*******************************************************************************
+ * Gallery
+ *
+ * Every photo of one place, each with its caption underneath, opened from the
+ * "See all photos" button on a pinned spread. Dark in both site themes, like
+ * any photo viewer, so the photos carry the colour.
+ *
+ * No backdrop-filter on .travel-gallery: a filter would become the containing
+ * block for the fixed close button, which would then scroll away with the
+ * photos.
+ ******************************************************************************/
+
+html.travel-gallery-open,
+html.travel-gallery-open body {
+  overflow: hidden;
+}
+
+.travel-gallery {
+  position: fixed;
+  inset: 0;
+  z-index: 1300; // above the photo spread (1200) and the site navbar
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: #f3efe6;
+  // Solid: even a few percent of see-through lets page text ghost behind the photos.
+  background-color: #090a0d;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+
+  &.is-open {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.3s ease, visibility 0s;
+  }
+
+  &__sheet {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 4rem 1.5rem 4.5rem;
+    transform: translateY(14px);
+    transition: transform 0.45s cubic-bezier(0.2, 0.86, 0.28, 1);
+  }
+
+  &.is-open &__sheet {
+    transform: translateY(0);
+  }
+
+  &__close {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+    font-size: 1.7rem;
+    line-height: 1;
+    color: #ffffff;
+    background-color: rgba(22, 24, 30, 0.75);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    span {
+      color: inherit; // the theme colours every span with the page text colour
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: #0b0d12;
+      background-color: #ffffff;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #d9b65c;
+      outline-offset: 2px;
+    }
+  }
+
+  &__head {
+    margin-bottom: 2.75rem;
+    text-align: center;
+
+    // A short gold rule under the heading, like the line under a book title.
+    &::after {
+      content: "";
+      display: block;
+      width: 3.5rem;
+      height: 1px;
+      margin: 1.6rem auto 0;
+      background-color: rgba(217, 182, 92, 0.7);
+    }
+  }
+
+  &__where {
+    margin: 0 0 0.5rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: #d9b65c;
+  }
+
+  &__name {
+    margin: 0;
+    font-family: $travel-serif;
+    font-size: clamp(2.5rem, 7vw, 4.25rem);
+    font-style: italic;
+    font-weight: 500;
+    line-height: 1.05;
+    color: #fbf8f1;
+  }
+
+  &__detail {
+    max-width: 38rem;
+    margin: 0.8rem auto 0;
+    font-family: $travel-serif;
+    font-size: 1.25rem;
+    font-style: italic;
+    line-height: 1.45;
+    color: rgba(243, 239, 230, 0.85);
+  }
+
+  &__count {
+    margin: 0.9rem 0 0;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(243, 239, 230, 0.55);
+  }
+
+  // Masonry by CSS columns: as many 280px columns as fit, at most three, and
+  // each photo keeps its own shape.
+  &__grid {
+    columns: 3 280px;
+    column-gap: 1.75rem;
+  }
+
+  &__item {
+    display: inline-block;
+    width: 100%;
+    margin: 0 0 2.1rem;
+    break-inside: avoid;
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 3px;
+      background-color: rgba(255, 255, 255, 0.04);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+    }
+  }
+
+  &__caption {
+    margin-top: 0.75rem;
+    padding: 0 0.3rem;
+    font-family: $travel-serif;
+    font-size: 1.2rem;
+    font-style: italic;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: center;
+    color: rgba(243, 239, 230, 0.9);
+  }
+}
+
+@media (max-width: 576px) {
+  .travel-gallery__sheet {
+    padding: 4.25rem 1rem 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .travel-gallery,
+  .travel-gallery.is-open,
+  .travel-gallery__sheet {
+    transition: none;
+  }
+
+  .travel-gallery__sheet {
+    transform: none;
   }
 }
 
