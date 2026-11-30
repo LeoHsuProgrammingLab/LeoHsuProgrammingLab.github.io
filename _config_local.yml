@@ -5,4 +5,5 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - vendor
+  - CLAUDE.md
   - assets/jupyter
