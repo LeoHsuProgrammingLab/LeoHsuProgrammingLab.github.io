@@ -33,6 +33,16 @@ jobs:
         valueFile: '_config.yml'
         propertyPath: 'giscus.repo'
         value: ${{ github.repository }}
+    # jekyll-imagemagick makes the responsive WebP images with the legacy
+    # `convert` command. Without it the build still succeeds but makes none,
+    # and pages then point small screens at WebP files that do not exist.
+    - name: Install ImageMagick 🖼️
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y imagemagick
+        command -v convert || sudo ln -s "$(command -v magick)" /usr/local/bin/convert
+        convert -version | head -1
+        convert -list format | grep -i webp
     - name: Install and Build 🔧
       run: |
         pip3 install --upgrade jupyter
@@ -40,6 +50,10 @@ jobs:
         npm install -g purgecss
         export JEKYLL_ENV=production
         bundle exec jekyll build --lsi
+        if [ -z "$(find _site/assets/img -name '*.webp' -print -quit)" ]; then
+          echo "::error::The build made no WebP images; check the ImageMagick step"
+          exit 1
+        fi
         purgecss -c purgecss.config.js
     - name: Deploy 🚀
       if: github.event_name != 'pull_request'

@@ -58,7 +58,9 @@ When the user edits files themselves, the running server rebuilds the site on it
 
 ## Deployment
 
-A push to `master` runs `.github/workflows/deploy.yml`. It uses Ruby `'3.3'` (the newest 3.3.x; `ubuntu-latest` runners only offer the newest patch of each Ruby series, so an exact version like `3.2.2` fails in "Setup Ruby"), runs `JEKYLL_ENV=production bundle exec jekyll build --lsi` and `purgecss -c purgecss.config.js`, and publishes `_site/` to the `gh-pages` branch. Pull requests build but do not deploy. The other workflows (`deploy-image`, `deploy-docker-tag`, `docker-slim`) publish upstream's Docker image and have nothing to do with the site.
+A push to `master` runs `.github/workflows/deploy.yml`. It uses Ruby `'3.3'` (the newest 3.3.x; `ubuntu-latest` runners only offer the newest patch of each Ruby series, so an exact version like `3.2.2` fails in "Setup Ruby"), installs ImageMagick, runs `JEKYLL_ENV=production bundle exec jekyll build --lsi` and `purgecss -c purgecss.config.js`, and publishes `_site/` to the `gh-pages` branch. Pull requests build but do not deploy. The other workflows (`deploy-image`, `deploy-docker-tag`, `docker-slim`) publish upstream's Docker image and have nothing to do with the site.
+
+**The deploy fails when the build makes no WebP images.** Without ImageMagick, jekyll-imagemagick makes no WebP files and the build still succeeds. The live site ran that way until December 2026: theme images such as the profile photo point small screens at `-480.webp`, `-800.webp` and `-1400.webp` files, and those were missing. The "Install ImageMagick" step and the WebP check after the build keep that from happening again.
 
 **PurgeCSS runs only in CI.** It deletes CSS classes that do not appear in the built HTML and JS. A class that exists only at runtime, such as one Leaflet creates or one `travel_map.js` assembles from strings, must be added to `safelist` in `purgecss.config.js`. Otherwise it works locally and is missing in production.
 
