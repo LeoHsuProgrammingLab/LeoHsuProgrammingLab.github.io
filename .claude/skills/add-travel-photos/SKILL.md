@@ -47,7 +47,7 @@ Copy the photos rather than moving them: the user's originals stay where they we
 - Put files directly in the folder. Photos in a subfolder are ignored unless that subfolder is itself a place.
 - **Never overwrite a file that already exists.** Phone names like `IMG_0123.JPG` repeat across trips, so rename the new file instead, for example with a short place prefix.
 - **Never give two photos in one folder the same name with different extensions** (`A.jpg` and `A.png`). Both produce `A-480.webp`, and one silently replaces the other.
-- The hover card shows only the first 12 photos in a folder, sorted by file name. With more than 12, ask the user which to keep, or rename files so the best ones sort first.
+- **Add every photo the user gives you; never delete photos to make the preview shorter.** The hover and pinned preview shows the first `map.hover_photo_limit` photos (9) by file name, and "See all N photos" shows every photo. If the user wants different photos in the preview, change their order by file name, after asking.
 - Delete the folder's `.gitkeep` placeholder once it holds photos.
 
 ## 4. Shrink them

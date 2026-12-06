@@ -91,7 +91,7 @@ Some comments in `travel.yml`, `us_states.yml` and the include's header still de
 
 `assets/json/visited-countries.geojson` is generated. After adding or removing a `shape:` under `abroad`, run `python3 bin/build_country_shapes.py`. The script downloads Natural Earth outlines, and each `shape` must match a Natural Earth country name; when one does not, the script lists close matches. US outlines are the static `assets/json/us-states.geojson`.
 
-To add photos or places, use the `add-travel-photos` skill (`.claude/skills/add-travel-photos/`). Its `scripts/gallery_check.rb` lists every place's folder and photo count and flags photos that won't show; add `--site _site` after a build to compare against the built page. The hover card shows the first 12 photos per place, sorted by file name; that cap is `SPREAD_MAX` in `travel_map.js`. `hover_photo_limit` in `travel.yml` is passed to the page, but nothing reads it.
+To add photos or places, use the `add-travel-photos` skill (`.claude/skills/add-travel-photos/`). Its `scripts/gallery_check.rb` lists every place's folder and photo count and flags photos that won't show; add `--site _site` after a build to compare against the built page. The hover and pinned preview shows the first `map.hover_photo_limit` photos per place (9), sorted by file name; `travel_map.js` reads it into `SPREAD_MAX`. Every photo of a place is in the "See all N photos" gallery, so a place can hold any number of photos.
 
 Hover-card thumbnails point at `<photo>-480.webp`, which jekyll-imagemagick generates during the build. Its `-auto-orient` flag keeps portrait phone photos from appearing sideways. When the WebP is missing, `travel_map.js` falls back to the original image.
 

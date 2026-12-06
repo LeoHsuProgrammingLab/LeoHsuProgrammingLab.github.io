@@ -616,7 +616,9 @@
    * mouseout fires, overlay closes, cursor is on the state again.
    */
 
-  var SPREAD_MAX = 12;
+  // How many photos the hover/pinned preview shows (map.hover_photo_limit in
+  // _data/travel.yml). The rest are in the "See all N photos" gallery.
+  var SPREAD_MAX = Math.max(1, parseInt(CFG.view.photoLimit, 10) || 9);
   var SPREAD_STAGGER = 38;
 
   var spreadEl = null;

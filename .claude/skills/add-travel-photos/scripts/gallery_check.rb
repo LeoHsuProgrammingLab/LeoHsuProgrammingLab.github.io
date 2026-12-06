@@ -21,9 +21,6 @@ ROOT = File.expand_path('../../../..', __dir__)
 GALLERY = 'assets/img/gallery/'
 # Same list as _includes/travel_photos_json.html. Case-sensitive, as there.
 EXTS = %w[.jpg .jpeg .png .JPG .JPEG .PNG].freeze
-# Hover-card cap, hard-coded in assets/js/travel_map.js. `hover_photo_limit`
-# in travel.yml is passed to the page but nothing reads it.
-SPREAD_MAX = 12
 
 site = nil
 args = ARGV.dup
@@ -120,9 +117,6 @@ places.each do |p|
     errors << "#{p[:dir]}: #{group.join(' and ')} both become #{base}-<width>.webp, so one thumbnail overwrites the other"
   end
 
-  if files.size > SPREAD_MAX
-    warnings << "#{p[:label]}: #{files.size} photos, but the hover card shows only the first #{SPREAD_MAX} by file name"
-  end
   if files.any? && File.exist?(File.join(full, '.gitkeep'))
     warnings << "#{p[:dir]}.gitkeep can be deleted now that the folder has photos"
   end

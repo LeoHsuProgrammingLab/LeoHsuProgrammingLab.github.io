@@ -94,7 +94,7 @@
       "basemap": {{ tm.map.default_basemap | default: "satellite" | jsonify }},
       "showLabels": {% if tm.map.show_labels %}true{% else %}false{% endif %},
       "showParks": {% if tm.map.show_parks == false %}false{% else %}true{% endif %},
-      "photoLimit": {{ tm.map.hover_photo_limit | default: 5 | jsonify }}
+      "photoLimit": {{ tm.map.hover_photo_limit | default: 9 | jsonify }}
     },
     "parks": {{ parks | jsonify }},
     "states": [

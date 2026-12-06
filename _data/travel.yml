@@ -30,8 +30,9 @@ map:
   show_labels: false
   # The 61 national park pins. Turn off for a cleaner map.
   show_parks: true
-  # Photos shown inside the hover card (the rest stay in the collage below).
-  hover_photo_limit: 5
+  # How many photos the hover and pinned preview shows: the first ones by file
+  # name. Every photo of the place is under "See all N photos".
+  hover_photo_limit: 9
 
 # States you have actually set foot in, by two-letter postal code.
 # `note` is optional; it shows up in the hover card and on the photo collage.
