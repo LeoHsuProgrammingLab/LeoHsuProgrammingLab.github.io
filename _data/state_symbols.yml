@@ -1,0 +1,130 @@
+# Official symbols of the visited states, by two-letter postal code.
+# Names and wording ("State animal", "State mammal") follow Wikipedia's lists
+# of US state birds, flowers, trees and mammals, as of December 2026.
+# Indiana has no state mammal.
+#
+# A symbol shows on the travel map only when `photo:` names a photo of it: the
+# file name alone, of a photo in the state's folder or in one of its city
+# folders. That photo comes first in the state's photos, with the symbol
+# written on it. A symbol without a photo does not show.
+#
+# `type` is free text, so you can add other symbols, such as a state
+# wildflower. When you visit a new state, add its symbols here.
+
+MO:
+  - type: State bird
+    name: Eastern bluebird
+  - type: State flower
+    name: Hawthorn
+  - type: State tree
+    name: Flowering dogwood
+  - type: State animal
+    name: Missouri mule
+
+TX:
+  - type: State bird
+    name: Northern mockingbird
+  - type: State flower
+    name: Bluebonnet
+    photo: IMG_2194.JPG
+  - type: State tree
+    name: Pecan
+  - type: State large mammal
+    name: Texas longhorn
+    photo: IMG_1859.JPG
+  - type: State small mammal
+    name: Armadillo
+  - type: State flying mammal
+    name: Mexican free-tailed bat
+
+AR:
+  - type: State bird
+    name: Northern mockingbird
+  - type: State flower
+    name: Apple blossom
+  - type: State tree
+    name: Loblolly pine
+  - type: State mammal
+    name: White-tailed deer
+
+CO:
+  - type: State bird
+    name: Lark bunting
+  - type: State flower
+    name: Colorado blue columbine
+  - type: State tree
+    name: Colorado blue spruce
+  - type: State animal
+    name: Rocky Mountain bighorn sheep
+
+IL:
+  - type: State bird
+    name: Northern cardinal
+  - type: State flower
+    name: Violet
+  - type: State tree
+    name: White oak
+  - type: State mammal
+    name: White-tailed deer
+
+IN:
+  - type: State bird
+    name: Northern cardinal
+  - type: State flower
+    name: Peony
+  - type: State tree
+    name: Tulip tree
+
+OH:
+  - type: State bird
+    name: Northern cardinal
+  - type: State flower
+    name: Scarlet carnation
+  - type: State tree
+    name: Ohio buckeye
+  - type: State mammal
+    name: White-tailed deer
+
+LA:
+  - type: State bird
+    name: Eastern brown pelican
+  - type: State flower
+    name: Magnolia
+  - type: State tree
+    name: Bald cypress
+  - type: State mammal
+    name: Black bear
+
+OK:
+  - type: State bird
+    name: Scissor-tailed flycatcher
+  - type: State flower
+    name: Oklahoma rose
+  - type: State tree
+    name: Eastern redbud
+  - type: State mammal
+    name: American bison
+  - type: State game animal
+    name: White-tailed deer
+  - type: State flying mammal
+    name: Mexican free-tailed bat
+
+NM:
+  - type: State bird
+    name: Greater roadrunner
+  - type: State flower
+    name: Yucca flower
+  - type: State tree
+    name: Piñon pine
+  - type: State mammal
+    name: American black bear
+
+KS:
+  - type: State bird
+    name: Western meadowlark
+  - type: State flower
+    name: Sunflower
+  - type: State tree
+    name: Eastern cottonwood
+  - type: State animal
+    name: American bison

@@ -79,13 +79,14 @@ A push to `master` runs `.github/workflows/deploy.yml`. It uses Ruby `'3.3'` (th
 
 Data flows in one direction:
 
-1. **Data:** `_data/travel.yml` holds the map settings, visited states, countries and cities abroad, and photo captions. `_data/national_parks.yml` lists the 61 parks (set `visited: true` for a visited one). `_data/us_states.yml` maps postal codes to state names.
+1. **Data:** `_data/travel.yml` holds the map settings, visited states, countries and cities abroad, and photo captions. `_data/national_parks.yml` lists all 64 parks (set `visited: true` for a visited one), including the two in US territories, American Samoa and the Virgin Islands. `_data/us_states.yml` maps postal codes to state names. `_data/state_symbols.yml` lists each visited state's official bird, flower, tree and mammals; a symbol with a `photo:` (a file name from that state's folder or its city folders) puts that photo first in the state's photos, labelled with the symbol.
 2. **Liquid:** `_includes/us_visited_states_map.html` turns that data into JSON inside `<script id="travel-map-data">`. Photos are found at build time from `site.static_files` by `_includes/travel_photos_json.html`.
 3. **JS:** `assets/js/travel_map.js` reads the JSON and draws everything with Leaflet on Esri tiles. Leaflet loads from jsDelivr, with its version and SRI hashes under `leaflet:` in `_config.yml`; update both together. Colors come from CSS custom properties in `_sass/_travel_map.scss`.
 
 Photo folders follow from the names in `travel.yml`, with spaces written as hyphens. Only files directly inside the folder count, not files in subfolders:
 
-- US state: `assets/img/gallery/United-States/<State-Name>/`, with the name from `us_states.yml` (for example `Illinois`)
+- US state: `assets/img/gallery/United-States/<State-Name>/`, with the name from `us_states.yml` (for example `Illinois`).
+- City in a US state: list it under the state's `cities:` in `travel.yml`. Its photos go in `United-States/<State-Name>/<City>/` (for example `Texas/San-Antonio/`). They show with the state's photos, each with a button that names the city; clicking it moves the map to the city (`focusCity` in `travel_map.js`). Photos directly in the state folder show without a city name. The city's dot (`buildUsCities()`) ignores the mouse, so hover and tap reach the state's photos. The dots appear only with the Cities button (`map.show_cities`, off by default). `layoutCityLabels()` hides a name that would cover another one, and the city listed first in `travel.yml` keeps its name.
 - Country with a `shape:`: `assets/img/gallery/<Country>/`
 - City: `assets/img/gallery/<Country>/<City>/`, or `<Country>/<Region>/<City>/` when the city has a `region:`. A city with the same name as its country uses the country folder.
 

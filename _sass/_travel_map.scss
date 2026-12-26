@@ -357,6 +357,43 @@
   display: none;
 }
 
+// A US city name with no free space beside its dot (layoutCityLabels() in
+// travel_map.js). `visibility` rather than `display`, so the script can still
+// measure it.
+.leaflet-tooltip.travel-place-label--hidden {
+  visibility: hidden;
+}
+
+// The city a photo's city button moved the map to.
+.leaflet-tooltip.travel-place-label--focus {
+  font-size: 0.82rem;
+  color: var(--travel-city);
+}
+
+.travel-city-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: travel-city-pulse 1.4s ease-out 4 both;
+}
+
+@keyframes travel-city-pulse {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.35);
+  }
+
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+// The "City" legend entry belongs to the city dots, which start hidden.
+.travel-map:not(.travel-map--cities) .travel-map__legend-item--cities {
+  display: none;
+}
+
 .travel-controls {
   display: flex;
   flex-direction: column;
@@ -761,6 +798,173 @@ $travel-serif: "Cormorant Garamond", "Cormorant", Garamond, "Times New Roman", s
     color: #ffffff;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
     background: linear-gradient(to top, rgba(6, 8, 13, 0.88) 0%, rgba(6, 8, 13, 0.6) 55%, rgba(6, 8, 13, 0) 100%);
+  }
+}
+
+/*******************************************************************************
+ * City name on a photo
+ *
+ * A pin and the city name, on photos from a US city folder. A button: clicking
+ * it moves the map to the city. On the scattered photos it sits in the top
+ * corner, where the caption cannot cover it, and takes clicks only once the
+ * photos are pinned. In the gallery it sits under the photo, above the caption.
+ ******************************************************************************/
+
+.travel-photo-city {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    flex: none;
+    width: 0.95em;
+    height: 0.95em;
+    fill: currentColor;
+  }
+
+  span {
+    color: inherit; // the theme colours every span with the page text colour
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ffd873;
+    outline-offset: 2px;
+  }
+
+  &--tile {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    max-width: calc(100% - 1rem);
+    padding: 0.28rem 0.55rem 0.28rem 0.45rem;
+    border: 0;
+    border-radius: 999px;
+    color: #ffffff;
+    background-color: rgba(8, 10, 16, 0.72);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .travel-spread.is-pinned &--tile:hover,
+  &--tile:focus-visible {
+    color: #1a1406;
+    background-color: #ffd873;
+  }
+
+  &--gallery {
+    display: flex;
+    margin: 0.85rem auto 0;
+    padding: 0.2rem 0.4rem;
+    border: 0;
+    border-radius: 4px;
+    color: #d9b65c;
+    background: none;
+    transition: color 0.2s ease;
+
+    &:hover,
+    &:focus-visible {
+      color: #fbf8f1;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    // The caption sits closer when a city name is above it.
+    + .travel-gallery__caption {
+      margin-top: 0.35rem;
+    }
+  }
+}
+
+/*******************************************************************************
+ * State symbol photos
+ *
+ * A photo named in _data/state_symbols.yml comes first in its state's photos.
+ * On the scattered photos it gets a thin gold frame and the symbol in place of
+ * its caption; in the gallery the symbol sits under the photo.
+ ******************************************************************************/
+
+.travel-spread__tile--symbol {
+  box-shadow: 0 0 0 2px #ffd873, 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+// Two selectors deep, to beat `.travel-spread__caption span`.
+.travel-spread__caption--symbol {
+  font-family: inherit;
+  font-style: normal;
+
+  .travel-symbol__type {
+    -webkit-line-clamp: 1;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #ffd873;
+  }
+
+  .travel-symbol__name {
+    -webkit-line-clamp: 1;
+    margin-top: 0.1rem;
+    font-family: $travel-serif;
+    font-size: 1.05rem;
+    font-style: italic;
+    font-weight: 600;
+    color: #ffffff;
+  }
+}
+
+.travel-gallery__symbol {
+  margin: 0.85rem 0 0;
+  text-align: center;
+  line-height: 1.25;
+  color: #fbf8f1; // the theme colours every p and span with the page text colour
+
+  .travel-symbol__type {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #d9b65c;
+  }
+
+  .travel-symbol__name {
+    display: block;
+    margin-top: 0.2rem;
+    font-family: $travel-serif;
+    font-size: 1.5rem;
+    font-style: italic;
+    font-weight: 500;
+    color: #fbf8f1;
+  }
+
+  // Whatever follows the symbol sits a little closer to it.
+  + .travel-photo-city--gallery {
+    margin-top: 0.45rem;
+  }
+
+  + .travel-gallery__caption {
+    margin-top: 0.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  // A still ring marks the city instead of a pulse.
+  .travel-city-pulse {
+    animation: none;
+    opacity: 0.9;
   }
 }
 

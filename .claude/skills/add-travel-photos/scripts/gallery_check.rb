@@ -2,7 +2,10 @@
 #
 # Works out every place's photo folder with the same rules as
 # _includes/us_visited_states_map.html, counts the photos the site will pick up,
-# and flags anything that will silently not show.
+# and flags anything that will silently not show. US cities are listed under
+# their state; their photos show with the state's, tagged with the city name.
+# It also checks that each state symbol's `photo:` in _data/state_symbols.yml
+# names a photo of that state.
 #
 # Usage (from anywhere; any Ruby works, the macOS system one included):
 #   ruby .claude/skills/add-travel-photos/scripts/gallery_check.rb
@@ -64,7 +67,16 @@ us_name = tm['us_country'] || 'United States'
     warnings << "#{code} is outside the USA view's lower-48 framing; it shows only in the World view or when panned to"
   end
   places << { label: "#{name || code} (#{code})", kind: 'state', dir: folder(us_name, name || code),
-              site: ['states', ->(e) { e['code'] == code }] }
+              site: ['states', ->(e) { e['code'] == code }], city: '' }
+
+  # A US city's photos sit one folder down and are listed with the state's
+  # photos, each tagged with the city name.
+  (st['cities'] || []).each do |ci|
+    cname = ci['name'].to_s
+    places << { label: "  #{cname}, #{code}", kind: 'us-city', dir: folder(us_name, name || code, cname),
+                site: ['states', ->(e) { e['code'] == code }], city: cname }
+    errors << "#{cname}, #{code}: missing lat/lng in travel.yml" if ci['lat'].nil? || ci['lng'].nil?
+  end
 end
 
 abroad = tm['abroad'] || []
@@ -127,7 +139,34 @@ Dir.glob(File.join(ROOT, GALLERY, '**/')).sort.each do |full_dir|
   next if expected_dirs.include?(rel)
   next unless Dir.children(full_dir).any? { |f| EXTS.include?(File.extname(f)) }
 
-  warnings << "#{rel} has photos but no place in travel.yml points at it, so they are not on the map"
+  hint = if rel.start_with?(folder(us_name)) && rel.count('/') > folder(us_name).count('/') + 1
+           "; add the city under its state's `cities:` (folder name = city name, spaces as hyphens)"
+         else
+           ''
+         end
+  warnings << "#{rel} has photos but no place in travel.yml points at it, so they are not on the map#{hint}"
+end
+
+# ------------------------------------------------------------ state symbols
+# A symbol's `photo:` in _data/state_symbols.yml must name a photo in that
+# state's folder or one of its city folders, or the photo does not come first.
+symbols_file = File.join(ROOT, '_data/state_symbols.yml')
+symbols = File.exist?(symbols_file) ? (YAML.load_file(symbols_file) || {}) : {}
+symbols.each do |code, list|
+  st = (tm['visited_states'] || []).find { |s| s['code'].to_s == code.to_s }
+  warnings << "_data/state_symbols.yml lists #{code}, which is not under visited_states" unless st
+  next unless st
+
+  name = state_names[code.to_s] || code.to_s
+  dirs = [folder(us_name, name)] + (st['cities'] || []).map { |ci| folder(us_name, name, ci['name'].to_s) }
+  files = dirs.flat_map { |d| photos_in(d) || [] }
+  (list || []).each do |sym|
+    next unless sym['photo']
+
+    unless files.include?(sym['photo'])
+      errors << "_data/state_symbols.yml: #{code} #{sym['type']} photo #{sym['photo']} is not in #{dirs.first} or its city folders"
+    end
+  end
 end
 
 # ------------------------------------------------------------------ site checks
@@ -151,11 +190,13 @@ if site
           errors << "#{p[:label]} is not in the built map data (stale build?)"
           next
         end
-        p[:site_count] = entry['photos'].size
+        photos = entry['photos']
+        photos = photos.select { |ph| ph['city'].to_s == p[:city] } if p[:city]
+        p[:site_count] = photos.size
         if p[:site_count] != (p[:disk] || 0)
           errors << "#{p[:label]}: #{p[:disk] || 0} photos on disk but #{p[:site_count]} in the built page (rebuild?)"
         end
-        entry['photos'].each do |ph|
+        photos.each do |ph|
           missing_thumbs << ph['thumb'] unless File.exist?(File.join(File.expand_path(site, Dir.pwd), ph['thumb']))
         end
       end

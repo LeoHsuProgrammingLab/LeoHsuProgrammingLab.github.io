@@ -1,6 +1,7 @@
 {%- comment -%}
   Emits the contents of a JSON photo array for the photos directly in `dir`.
-  Params: dir (gallery folder path, trailing slash), tm (travel data, for captions).
+  Params: dir (gallery folder path, trailing slash), tm (travel data, for captions),
+  city (optional: the US city the folder belongs to, shown on each photo).
 {%- endcomment -%}
 {%- assign inc_exts = ".jpg,.jpeg,.png,.JPG,.JPEG,.PNG" | split: "," -%}
 {%- assign inc_dir = include.dir -%}
@@ -14,7 +15,8 @@
     {
       "src": {{ f.path | relative_url | jsonify }},
       "thumb": {{ inc_dir | append: f.basename | append: "-480.webp" | relative_url | jsonify }},
-      "caption": {{ inc_tm.photo_captions[f.name] | default: "" | jsonify }}
+      "caption": {{ inc_tm.photo_captions[f.name] | default: "" | jsonify }},
+      "city": {{ include.city | default: "" | jsonify }}
     }
   {%- endif -%}
 {%- endfor -%}

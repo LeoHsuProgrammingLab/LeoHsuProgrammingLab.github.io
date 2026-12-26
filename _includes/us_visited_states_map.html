@@ -2,13 +2,14 @@
   Travel map.
 
   Data lives in _data/travel.yml (visited states, countries, places, view) and
-  _data/national_parks.yml (the 61 parks). Outlines come from
+  _data/national_parks.yml (the 64 parks). Outlines come from
   assets/json/us-states.geojson and assets/json/visited-countries.geojson.
   Behaviour lives in assets/js/travel_map.js.
 
-  Photos are discovered automatically: anything dropped into
-  assets/img/gallery/<KEY>/ shows up in that place's hover card, where KEY is a
-  state code, or the `gallery` (or `name`) of a country or place.
+  Photos are discovered automatically from folders under assets/img/gallery/:
+  United-States/<State-Name>/ for a state, with one more folder level for each
+  of its `cities` (Texas/San-Antonio/), <Country>/ for a country with a shape,
+  and <Country>/<City>/ (or <Country>/<Region>/<City>/) for a city abroad.
 {%- endcomment -%}
 
 {%- assign tm = site.data.travel -%}
@@ -57,6 +58,7 @@
     <li class="travel-map__legend-item" data-view="usa"><span class="travel-map__swatch travel-map__swatch--dim"></span>Still on the list</li>
     <li class="travel-map__legend-item" data-view="usa"><span class="travel-map__swatch travel-map__swatch--pin-visited"></span>Park visited</li>
     <li class="travel-map__legend-item" data-view="usa"><span class="travel-map__swatch travel-map__swatch--pin"></span>Park not yet</li>
+    <li class="travel-map__legend-item travel-map__legend-item--cities" data-view="usa"><span class="travel-map__swatch travel-map__swatch--city"></span>City</li>
     <li class="travel-map__legend-item" data-view="world"><span class="travel-map__swatch travel-map__swatch--visited"></span>Visited</li>
     <li class="travel-map__legend-item" data-view="world"><span class="travel-map__swatch travel-map__swatch--city"></span>City</li>
     <li class="travel-map__legend-item" data-view="world"><span class="travel-map__swatch travel-map__swatch--home"></span>Hometown</li>
@@ -64,8 +66,9 @@
 
   <p class="travel-map__caption travel-map__caption--hint">
     Hover a lit-up place for photos, or click it to keep them open and see them all.
+    Click a city name on a photo to see that city on the map.
     Drag to pan, click the map then scroll to zoom.
-    World and USA reframe the map; Parks and Labels quieten it down.
+    World and USA reframe the map; Parks, Cities and Labels switch map details on and off.
   </p>
   <p class="travel-map__caption">
     {{ states_total }} states down, {{ states_left }} to go.
@@ -94,6 +97,7 @@
       "basemap": {{ tm.map.default_basemap | default: "satellite" | jsonify }},
       "showLabels": {% if tm.map.show_labels %}true{% else %}false{% endif %},
       "showParks": {% if tm.map.show_parks == false %}false{% else %}true{% endif %},
+      "showCities": {% if tm.map.show_cities %}true{% else %}false{% endif %},
       "photoLimit": {{ tm.map.hover_photo_limit | default: 9 | jsonify }}
     },
     "parks": {{ parks | jsonify }},
@@ -104,7 +108,31 @@
         {
           "code": {{ st.code | jsonify }},
           "note": {{ st.note | default: "" | jsonify }},
-          "photos": [{% include travel_photos_json.html dir=dir tm=tm %}]
+          "cities": [
+            {%- for ci in st.cities -%}
+              { "name": {{ ci.name | jsonify }}, "lat": {{ ci.lat | jsonify }}, "lng": {{ ci.lng | jsonify }} }
+              {%- unless forloop.last %},{% endunless -%}
+            {%- endfor -%}
+          ],
+          {%- comment -%}
+            The state's own folder, then one folder per city inside it
+            (Texas/San-Antonio/). travel_map.js sorts the result by file name.
+          {%- endcomment -%}
+          {%- capture st_photos -%}{% include travel_photos_json.html dir=dir tm=tm %}{%- endcapture -%}
+          {%- assign st_photos = st_photos | strip -%}
+          {%- for ci in st.cities -%}
+            {%- assign ci_dir = dir | append: ci.name | append: "/" | replace: " ", "-" -%}
+            {%- capture ci_photos -%}{% include travel_photos_json.html dir=ci_dir tm=tm city=ci.name %}{%- endcapture -%}
+            {%- assign ci_photos = ci_photos | strip -%}
+            {%- if ci_photos != "" -%}
+              {%- if st_photos != "" -%}{%- assign st_photos = st_photos | append: "," -%}{%- endif -%}
+              {%- assign st_photos = st_photos | append: ci_photos -%}
+            {%- endif -%}
+          {%- endfor -%}
+          "photos": [{{ st_photos }}],
+          {%- comment -%} Only symbols with a photo show (_data/state_symbols.yml). {%- endcomment -%}
+          {%- assign symbols = site.data.state_symbols[st.code] | where_exp: "s", "s.photo" -%}
+          "symbols": {{ symbols | jsonify }}
         }{% unless forloop.last %},{% endunless %}
       {%- endfor -%}
     ],

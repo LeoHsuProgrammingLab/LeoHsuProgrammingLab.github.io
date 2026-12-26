@@ -126,6 +126,7 @@
   var currentBasemap = BASEMAPS[CFG.view.basemap] ? CFG.view.basemap : "satellite";
   var showLabels = !!CFG.view.showLabels;
   var showParks = CFG.view.showParks !== false;
+  var showCities = !!CFG.view.showCities;
 
   var baseLayer = null;
   var labelLayer = null;
@@ -163,10 +164,63 @@
 
   /* --------------------------------------------------------------- index data */
 
+  function fileName(photo) {
+    return String(photo.src || "").split("/").pop();
+  }
+
   var statesByCode = {};
+  // US cities by "<state code>|<name>", the key a photo's city button carries.
+  var usCitiesByKey = {};
   (CFG.states || []).forEach(function (s) {
     statesByCode[s.code] = s;
+    (s.cities || []).forEach(function (c) {
+      usCitiesByKey[s.code + "|" + c.name] = {
+        key: s.code + "|" + c.name,
+        name: c.name,
+        lat: c.lat,
+        lng: c.lng
+      };
+    });
+    // A state's photos come from its own folder and from its city folders.
+    // Sorting them by file name as one list keeps the rule every place follows:
+    // the preview shows the first photos by file name.
+    s.photos = (s.photos || []).sort(function (a, b) {
+      var x = fileName(a);
+      var y = fileName(b);
+      return x < y ? -1 : x > y ? 1 : 0;
+    });
+    // Photos of state symbols (_data/state_symbols.yml) go first, in the order
+    // listed there, each carrying its symbol for the label.
+    var front = [];
+    (s.symbols || []).forEach(function (sym) {
+      for (var i = 0; i < s.photos.length; i++) {
+        var photo = s.photos[i];
+        if (!photo.symbol && fileName(photo) === sym.photo) {
+          photo.symbol = { type: sym.type, name: sym.name };
+          front.push(photo);
+          return;
+        }
+      }
+      console.warn("[travel-map] " + s.code + ": no photo named " + sym.photo + " for the " + sym.type);
+    });
+    if (front.length) {
+      s.photos = front.concat(s.photos.filter(function (photo) { return !photo.symbol; }));
+    }
   });
+
+  /** "State flower" above "Bluebonnet", for a photo of a state symbol. */
+  function symbolHTML(photo) {
+    return (
+      '<span class="travel-symbol__type">' + esc(photo.symbol.type) + "</span>" +
+      '<span class="travel-symbol__name">' + esc(photo.symbol.name) + "</span>"
+    );
+  }
+
+  function photoAlt(photo, card) {
+    if (photo.caption) return photo.caption;
+    if (photo.symbol) return photo.symbol.type + ": " + photo.symbol.name;
+    return card.name;
+  }
 
   var parksByState = {};
   (CFG.parks || []).forEach(function (p) {
@@ -215,6 +269,11 @@
   map.getPane("travel-labels").style.pointerEvents = "none";
   map.createPane("travel-rings").style.zIndex = 610;
   map.createPane("travel-pins").style.zIndex = 620;
+  // US city pins sit above the park pins, so a city with a park in it (St. Louis
+  // and Gateway Arch) still shows its dot. They take no mouse events, so the
+  // park pin underneath stays clickable.
+  map.createPane("travel-cities").style.zIndex = 630;
+  map.getPane("travel-cities").style.pointerEvents = "none";
 
   map.fitBounds(VIEWS[currentView]);
   map.addControl(L.control.zoom({ position: "bottomright" }));
@@ -273,7 +332,7 @@
       b.classList.toggle("is-active", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    var toggles = { labels: showLabels, parks: showParks };
+    var toggles = { labels: showLabels, parks: showParks, cities: showCities };
     Array.prototype.forEach.call(root.querySelectorAll("[data-toggle-layer]"), function (b) {
       var on = !!toggles[b.getAttribute("data-toggle-layer")];
       b.classList.toggle("is-active", on);
@@ -288,8 +347,11 @@
   var countriesLayer = null;
   var parksLayer = L.layerGroup();
   var placesLayer = L.layerGroup();
+  // Dots for the cities under `visited_states`, shown with the Cities button.
+  var usCitiesLayer = L.layerGroup();
   var parkMarkers = [];
   var placeMarkers = [];
+  var usCityMarkers = [];
   var countryRings = [];
 
   function styleState(feature) {
@@ -382,8 +444,11 @@
     syncCountryRings();
   }
 
-  /** Switch between the world framing and the US framing. */
-  function setView(next) {
+  /**
+   * Switch between the world framing and the US framing. `keepFrame` changes
+   * the styling and layers only, for a caller that moves the map itself.
+   */
+  function setView(next, keepFrame) {
     if (!VIEWS[next]) return;
     currentView = next;
 
@@ -399,8 +464,213 @@
     else map.removeLayer(parksLayer);
 
     restyleAll();
-    map.fitBounds(VIEWS[next]);
+    syncCities();
+    if (!keepFrame) map.fitBounds(VIEWS[next]);
     syncControls();
+  }
+
+  /** US city dots go with the USA framing, like the park pins. */
+  function syncCities() {
+    if (showCities && currentView === "usa") usCitiesLayer.addTo(map);
+    else map.removeLayer(usCitiesLayer);
+    root.classList.toggle("travel-map--cities", showCities);
+    layoutCityLabels();
+  }
+
+  /**
+   * Put each US city name beside its dot without covering another name. A
+   * name tries the right of its dot, then the left, below and above: first for
+   * a spot that also keeps clear of the other city dots, then for any spot
+   * clear of names. When every spot is taken, the name is hidden and only the
+   * dot shows; zooming in spreads the dots apart and brings the name back.
+   * Names are placed in the order of travel.yml, so a city listed earlier
+   * keeps its name. State names count as taken space.
+   *
+   * Panning moves everything together, so this runs only after a zoom, or when
+   * the cities or the highlighted city change. Everything is measured in map
+   * pixels, from the name's size and its dot's position.
+   */
+  var LABEL_SIDES = [
+    { direction: "right", offset: [9, 0] },
+    { direction: "left", offset: [-9, 0] },
+    { direction: "bottom", offset: [0, 9] },
+    { direction: "top", offset: [0, -9] }
+  ];
+  var LABEL_GAP = 2; // pixels of clear space a name keeps from its neighbours
+
+  function boxOf(el) {
+    if (!el) return null;
+    var r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return null; // hidden, or not on the page
+    var frame = canvas.getBoundingClientRect();
+    return {
+      left: r.left - frame.left,
+      right: r.right - frame.left,
+      top: r.top - frame.top,
+      bottom: r.bottom - frame.top
+    };
+  }
+
+  function overlaps(a, b) {
+    return a.left < b.right + LABEL_GAP && b.left < a.right + LABEL_GAP &&
+      a.top < b.bottom + LABEL_GAP && b.top < a.bottom + LABEL_GAP;
+  }
+
+  function overlapsAny(box, list) {
+    for (var i = 0; i < list.length; i++) {
+      if (overlaps(box, list[i])) return true;
+    }
+    return false;
+  }
+
+  /** Where Leaflet draws a w x h name on `side` of point p (see Tooltip._setPosition). */
+  function sideBox(p, w, h, side) {
+    var x = p.x + side.offset[0];
+    var y = p.y + side.offset[1];
+    var left = side.direction === "right" ? x : side.direction === "left" ? x - w : x - w / 2;
+    var top = side.direction === "bottom" ? y : side.direction === "top" ? y - h : y - h / 2;
+    return { left: left, right: left + w, top: top, bottom: top + h };
+  }
+
+  function pickSide(p, w, h, avoid) {
+    for (var i = 0; i < LABEL_SIDES.length; i++) {
+      var box = sideBox(p, w, h, LABEL_SIDES[i]);
+      var clear = true;
+      for (var k = 0; k < avoid.length && clear; k++) clear = !overlapsAny(box, avoid[k]);
+      if (clear) return { side: LABEL_SIDES[i], box: box };
+    }
+    return null;
+  }
+
+  function layoutCityLabels() {
+    if (!map.hasLayer(usCitiesLayer) || !root.classList.contains("is-zoomed")) return;
+
+    var dots = [];
+    var points = usCityMarkers.map(function (entry) {
+      var p = map.latLngToContainerPoint(entry.marker.getLatLng());
+      var r = entry.marker.getRadius() + 1;
+      dots.push({ left: p.x - r, right: p.x + r, top: p.y - r, bottom: p.y + r });
+      return p;
+    });
+    var names = [];
+    if (statesLayer) {
+      statesLayer.eachLayer(function (layer) {
+        var tip = layer.getTooltip();
+        var box = tip && tip.options.permanent && boxOf(tip.getElement());
+        if (box) names.push(box);
+      });
+    }
+    var focusBox = focusLabel ? boxOf(focusLabel.getElement()) : null;
+    if (focusBox) names.push(focusBox);
+
+    usCityMarkers.forEach(function (entry, i) {
+      var tip = entry.marker.getTooltip();
+      var el = tip && tip.getElement();
+      if (!el) return;
+      var w = el.offsetWidth;
+      var h = el.offsetHeight;
+      var pick = null;
+      // The highlighted city already shows its name; a second copy would clash.
+      if (entry.key !== focusedKey && w && h) {
+        pick = pickSide(points[i], w, h, [names, dots]) || pickSide(points[i], w, h, [names]);
+      }
+      if (pick) {
+        names.push(pick.box);
+        if (tip.options.direction !== pick.side.direction) {
+          tip.options.direction = pick.side.direction;
+          tip.options.offset = pick.side.offset;
+          tip.update();
+        }
+      }
+      el.classList.toggle("travel-place-label--hidden", !pick);
+    });
+  }
+
+  /* --------------------------------------------------------- city highlight */
+
+  /**
+   * Clicking the city name on a photo moves the map to that city. Its dot
+   * pulses and shows its name, whether or not the Cities button is on, and
+   * stays until the next click on the map (see the "preclick" handler).
+   */
+  var FOCUS_ZOOM = 7;
+  var focusLayer = null;
+  var focusLabel = null;
+  var focusedKey = null;
+
+  function clearFocus() {
+    if (!focusLayer) return;
+    map.removeLayer(focusLayer);
+    focusLayer = null;
+    focusLabel = null;
+    focusedKey = null;
+    layoutCityLabels();
+  }
+
+  function focusCity(city) {
+    if (!city) return;
+    if (focusLayer) map.removeLayer(focusLayer);
+    if (currentView !== "usa") setView("usa", true);
+
+    var at = L.latLng(city.lat, city.lng);
+    var ring = L.circleMarker(at, {
+      pane: "travel-cities",
+      interactive: false,
+      radius: 16,
+      color: PAL.city,
+      weight: 2.5,
+      opacity: 1,
+      fill: false,
+      className: "travel-city-pulse"
+    });
+    var dot = L.circleMarker(at, L.extend(placeStyle({ home: false }), {
+      pane: "travel-cities",
+      interactive: false
+    }));
+    dot.bindTooltip(city.name, {
+      permanent: true,
+      className: "travel-place-label travel-place-label--focus",
+      direction: "right",
+      offset: [9, 0],
+      interactive: false
+    });
+    focusLayer = L.layerGroup([ring, dot]).addTo(map);
+    focusLabel = dot.getTooltip();
+    focusedKey = city.key;
+
+    // The map may have scrolled out of sight behind the photos.
+    var r = canvas.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) {
+      canvas.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+    }
+
+    var zoom = Math.max(map.getZoom(), FOCUS_ZOOM);
+    if (reduceMotion) map.setView(at, zoom, { animate: false });
+    else map.flyTo(at, zoom, { duration: 1.1 });
+    layoutCityLabels();
+  }
+
+  /** Button with a pin and the city name, for a photo taken in a US city. */
+  var PIN_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>' +
+    "</svg>";
+
+  function cityTagHTML(card, photo, modifier) {
+    var city = card.code && photo.city ? usCitiesByKey[card.code + "|" + photo.city] : null;
+    if (!city) return "";
+    return (
+      '<button type="button" class="travel-photo-city travel-photo-city--' + modifier + '"' +
+        ' data-travel-city="' + esc(city.key) + '"' +
+        ' title="' + esc("Show " + city.name + " on the map") + '">' +
+        PIN_ICON + "<span>" + esc(city.name) + "</span>" +
+      "</button>"
+    );
+  }
+
+  function cityFromEvent(e) {
+    var btn = e.target.closest && e.target.closest("[data-travel-city]");
+    return btn ? usCitiesByKey[btn.getAttribute("data-travel-city")] || null : null;
   }
 
   function syncZoomClass() {
@@ -603,6 +873,36 @@
     });
   }
 
+  /**
+   * Cities inside visited US states (`cities:` under a state in travel.yml),
+   * shown with the Cities button. They look like the city pins abroad but take
+   * no mouse events: photos are kept per state, so a hover or tap passes
+   * through to the state underneath and opens the state's photos. That also
+   * avoids the flicker of the photos closing and reopening as the cursor
+   * crosses from the state onto a pin. layoutCityLabels() places the names.
+   */
+  function buildUsCities() {
+    (CFG.states || []).forEach(function (state) {
+      (state.cities || []).forEach(function (city) {
+        var place = { name: city.name, home: false };
+        var opts = placeStyle(place);
+        opts.pane = "travel-cities";
+        opts.interactive = false;
+        var marker = L.circleMarker([city.lat, city.lng], opts);
+        marker.bindTooltip(city.name, {
+          permanent: true,
+          className: "travel-place-label",
+          direction: "right",
+          offset: [9, 0],
+          interactive: false
+        });
+        usCitiesLayer.addLayer(marker);
+        placeMarkers.push({ marker: marker, place: place });
+        usCityMarkers.push({ marker: marker, key: state.code + "|" + city.name });
+      });
+    });
+  }
+
   /* ---------------------------------------------------------- photo spread */
 
   /**
@@ -637,12 +937,15 @@
       // Only reachable while pinned, since the overlay is otherwise
       // pointer-events: none. A click anywhere closes it, the Close button
       // included; the gallery button also opens the gallery for that place.
+      // A city name on a photo moves the map to that city.
       spreadEl.addEventListener("click", function (e) {
         if (!pinned) return;
         var wantsGallery = !!(e.target.closest && e.target.closest("[data-travel-gallery]"));
+        var city = cityFromEvent(e);
         var card = spreadCard;
         unpin();
-        if (wantsGallery && card) openGallery(card);
+        if (city) focusCity(city);
+        else if (wantsGallery && card) openGallery(card);
       });
       document.body.appendChild(spreadEl);
     }
@@ -918,7 +1221,7 @@
       photos.forEach(function (photo, i) {
         var p = pos[i];
         tiles +=
-          '<figure class="travel-spread__tile" style="' +
+          '<figure class="travel-spread__tile' + (photo.symbol ? " travel-spread__tile--symbol" : "") + '" style="' +
             "width:" + Math.round(p.size) + "px;" +
             "--tx:" + Math.round(p.x) + "px;" +
             "--ty:" + Math.round(p.y) + "px;" +
@@ -928,10 +1231,15 @@
             "transition-delay:" + (i * SPREAD_STAGGER) + "ms" +
           '">' +
             '<img src="' + esc(photo.thumb) + '" data-fallback="' + esc(photo.src) +
-              '" alt="' + esc(photo.caption || card.name) + '" decoding="async" />' +
-            (photo.caption
-              ? '<figcaption class="travel-spread__caption"><span>' + esc(photo.caption) + "</span></figcaption>"
-              : "") +
+              '" alt="' + esc(photoAlt(photo, card)) + '" decoding="async" />' +
+            cityTagHTML(card, photo, "tile") +
+            // A symbol photo names its symbol here; its caption, if it has
+            // one, is in the gallery.
+            (photo.symbol
+              ? '<figcaption class="travel-spread__caption travel-spread__caption--symbol">' + symbolHTML(photo) + "</figcaption>"
+              : photo.caption
+                ? '<figcaption class="travel-spread__caption"><span>' + esc(photo.caption) + "</span></figcaption>"
+                : "") +
           "</figure>";
       });
 
@@ -1004,12 +1312,15 @@
     var parks = parksByState[code] || [];
     var parksDone = parks.filter(function (p) { return p.visited; }).length;
     var meta = [];
+    var cities = (info.cities || []).map(function (c) { return c.name; });
+    if (cities.length) meta.push(cities.join(", "));
     if (parks.length) {
       meta.push(parksDone + "/" + plural(parks.length, "park", "parks"));
     }
     return {
       name: name,
       where: usName,
+      code: code, // lets a photo's city name find its city
       note: info.note,
       photos: info.photos,
       meta: meta
@@ -1024,6 +1335,9 @@
   map.on("click", function () {
     if (pinned) unpin();
   });
+  // "preclick" reaches the map even from a state, whose own clicks stop at the
+  // state. Leaflet skips it after a drag, so dragging keeps the highlight.
+  map.on("preclick", clearFocus);
 
   /* --------------------------------------------------------------- gallery */
 
@@ -1057,8 +1371,15 @@
       galleryEl.setAttribute("aria-labelledby", "travel-gallery-title");
       galleryEl.setAttribute("aria-hidden", "true");
       // The empty margin around the sheet and the close button both close it;
-      // a click on a photo or a caption does not.
+      // a click on a photo or a caption does not. A city name under a photo
+      // closes it and moves the map to that city.
       galleryEl.addEventListener("click", function (e) {
+        var city = cityFromEvent(e);
+        if (city) {
+          closeGallery();
+          focusCity(city);
+          return;
+        }
         var onClose = e.target.closest && e.target.closest("[data-travel-close]");
         if (e.target === galleryEl || onClose) closeGallery();
       });
@@ -1086,7 +1407,9 @@
           '<img src="' + esc(variant(photo, 800)) + '" srcset="' + esc(srcset) + '"' +
             ' sizes="(max-width: 640px) 92vw, (max-width: 1000px) 46vw, 340px"' +
             ' data-fallback="' + esc(photo.src) + '"' +
-            ' alt="' + esc(photo.caption || card.name) + '" loading="lazy" decoding="async" />' +
+            ' alt="' + esc(photoAlt(photo, card)) + '" loading="lazy" decoding="async" />' +
+          (photo.symbol ? '<p class="travel-gallery__symbol">' + symbolHTML(photo) + "</p>" : "") +
+          cityTagHTML(card, photo, "gallery") +
           (photo.caption
             ? '<figcaption class="travel-gallery__caption">' + esc(photo.caption) + "</figcaption>"
             : "") +
@@ -1144,10 +1467,18 @@
       if (e.key === "Escape") {
         closeGallery();
       } else if (e.key === "Tab") {
-        // The close button is the only control in the dialog, so keep focus
-        // there rather than letting Tab wander into the page underneath.
-        e.preventDefault();
-        galleryEl.querySelector(".travel-gallery__close").focus();
+        // Keep focus on the dialog's buttons (Close and the city names) rather
+        // than letting Tab wander into the page underneath.
+        var stops = galleryEl.querySelectorAll("button");
+        var at = Array.prototype.indexOf.call(stops, document.activeElement);
+        var last = stops.length - 1;
+        if (e.shiftKey && at <= 0) {
+          e.preventDefault();
+          stops[last].focus();
+        } else if (!e.shiftKey && (at === -1 || at === last)) {
+          e.preventDefault();
+          stops[0].focus();
+        }
       }
       return;
     }
@@ -1201,6 +1532,18 @@
         showParks = !showParks;
         if (showParks && currentView === "usa") parksLayer.addTo(map);
         else map.removeLayer(parksLayer);
+        syncControls();
+      });
+
+      var citiesBtn = L.DomUtil.create("button", "travel-controls__btn", opts);
+      citiesBtn.type = "button";
+      citiesBtn.textContent = "Cities";
+      citiesBtn.setAttribute("data-toggle-layer", "cities");
+      citiesBtn.setAttribute("title", "Show or hide the cities I visited in the US");
+      L.DomEvent.on(citiesBtn, "click", function (e) {
+        L.DomEvent.stop(e);
+        showCities = !showCities;
+        syncCities();
         syncControls();
       });
 
@@ -1273,13 +1616,17 @@
 
       buildParks();
       buildPlaces();
+      buildUsCities();
       placesLayer.addTo(map);
 
       map.on("zoomend", function () {
         syncZoomClass();
         syncCountryRings();
+        layoutCityLabels();
       });
       syncZoomClass();
+      // Names change width once the web font arrives.
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutCityLabels);
 
       setView(currentView);
 

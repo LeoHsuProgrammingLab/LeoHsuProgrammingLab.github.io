@@ -28,21 +28,86 @@ map:
   # Place names from the tile provider. Off by default: they crowd the imagery,
   # and visited states get their own label anyway.
   show_labels: false
-  # The 61 national park pins. Turn off for a cleaner map.
+  # The 64 national park pins. Turn off for a cleaner map.
   show_parks: true
+  # The dots for cities under `visited_states`. Off by default: the map stays
+  # clean, and visitors turn them on with the Cities button. Cities abroad
+  # always show, because their pins open their photos.
+  show_cities: false
   # How many photos the hover and pinned preview shows: the first ones by file
   # name. Every photo of the place is under "See all N photos".
   hover_photo_limit: 9
 
 # States you have actually set foot in, by two-letter postal code.
 # `note` is optional; it shows up in the hover card and on the photo collage.
-# US states. Each one is a `region` under United States in the collage, and can
-# carry its own `cities:` list in the same form as the `abroad` entries below.
+#
+# `cities` is optional: the cities you went to in that state, each with `name`,
+# `lat` and `lng` (4 decimals). Each one gets a dot on the map, shown with the
+# Cities button, and the state's photo card lists them.
+#   - code: LA
+#     cities:
+#       - name: Shreveport
+#         lat: 32.4639
+#         lng: -93.7944
+#
+# A city's photos go in a folder inside the state's folder, with spaces in the
+# name written as hyphens: assets/img/gallery/United-States/Texas/San-Antonio/.
+# They show with the state's photos, with the city name on each one. Clicking
+# that name moves the map to the city. Photos directly in the state folder show
+# without a city name.
+#
+# When two city names would overlap on the map, the city listed first keeps its
+# name, and the other shows only its dot until you zoom in. So put the cities
+# whose names matter most first.
 visited_states:
   - code: MO
     note: Home base for the PhD.
+    cities:
+      - name: St. Louis
+        lat: 38.6272
+        lng: -90.1978
+      - name: Kansas City
+        lat: 39.0997
+        lng: -94.5783
   - code: TX
     note:
+    cities:
+      - name: Houston
+        lat: 29.7567
+        lng: -95.3653
+      - name: Dallas
+        lat: 32.7792
+        lng: -96.8089
+      - name: San Antonio
+        lat: 29.4250
+        lng: -98.4939
+      - name: Austin
+        lat: 30.2672
+        lng: -97.7431
+      - name: Galveston
+        lat: 29.3014
+        lng: -94.7950
+      - name: Abilene
+        lat: 32.4500
+        lng: -99.7500
+      - name: Huntsville
+        lat: 30.7222
+        lng: -95.5533
+      - name: Port Lavaca
+        lat: 28.6147
+        lng: -96.6261
+      - name: Fort Stockton
+        lat: 30.8914
+        lng: -102.8850
+      - name: Alpine
+        lat: 30.3722
+        lng: -103.6667
+      - name: Van Horn
+        lat: 31.0425
+        lng: -104.8331
+      - name: Plantersville
+        lat: 30.3331
+        lng: -95.8631
   - code: AR
     note:
   - code: CO
@@ -53,6 +118,30 @@ visited_states:
     note:
   - code: OH
     note:
+  - code: LA
+    note:
+    cities:
+      - name: Shreveport
+        lat: 32.4639
+        lng: -93.7944
+  - code: OK
+    note:
+    cities:
+      - name: Oklahoma City
+        lat: 35.4686
+        lng: -97.5214
+  - code: NM
+    note:
+    cities:
+      - name: Alamogordo
+        lat: 32.8561
+        lng: -105.9744
+  - code: KS
+    note:
+    cities:
+      - name: Wichita
+        lat: 37.6889
+        lng: -97.3361
 
 # The name the US appears under, in the collage and in the folder tree.
 us_country: United States

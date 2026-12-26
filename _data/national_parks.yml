@@ -1,6 +1,9 @@
 # US national parks plotted on the travel map (_includes/us_visited_states_map.html).
+# All 64 parks, as of Chiricahua's redesignation on October 20, 2026.
 # Coordinates come from Wikidata; `state` is derived by point-in-polygon against
-# assets/json/us-states.geojson. To tick a park off, flip `visited: false` to true.
+# assets/json/us-states.geojson. That file has no territories, so American Samoa
+# (AS) and the Virgin Islands (VI) were added by hand; keep them when the list is
+# rebuilt. To tick a park off, flip `visited: false` to true.
 # `gateway` is the nearest town people usually stage from.
 
 - name: Denali National Park
@@ -56,6 +59,18 @@
   lat: 34.5136
   lng: -93.0536
   gateway: Hot Springs, AR
+  visited: true
+- name: National Park of American Samoa
+  state: AS
+  lat: -14.2583
+  lng: -170.6833
+  gateway: Pago Pago, AS
+  visited: false
+- name: Chiricahua National Park
+  state: AZ
+  lat: 32.0057
+  lng: -109.3567
+  gateway: Willcox, AZ
   visited: false
 - name: Grand Canyon National Park
   state: AZ
@@ -242,13 +257,13 @@
   lat: 32.1753
   lng: -104.4439
   gateway: Carlsbad, NM
-  visited: false
+  visited: true
 - name: White Sands National Park
   state: NM
   lat: 32.7797
   lng: -106.1717
   gateway: Alamogordo, NM
-  visited: false
+  visited: true
 - name: Great Basin National Park
   state: NV
   lat: 39.0058
@@ -290,13 +305,13 @@
   lat: 29.25
   lng: -103.25
   gateway: Terlingua, TX
-  visited: false
+  visited: true
 - name: Guadalupe Mountains National Park
   state: TX
   lat: 31.9167
   lng: -104.8667
   gateway: Carlsbad, NM
-  visited: false
+  visited: true
 - name: Arches National Park
   state: UT
   lat: 38.7281
@@ -332,6 +347,12 @@
   lat: 38.5333
   lng: -78.35
   gateway: Front Royal, VA
+  visited: false
+- name: Virgin Islands National Park
+  state: VI
+  lat: 18.3333
+  lng: -64.7333
+  gateway: Cruz Bay, VI
   visited: false
 - name: Mount Rainier National Park
   state: WA

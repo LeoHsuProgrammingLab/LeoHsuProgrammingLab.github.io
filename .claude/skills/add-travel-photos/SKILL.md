@@ -20,7 +20,7 @@ PATH="$HOME/lib/miniconda3/envs/jekyll/bin:$PATH"
 
 You need two things: where the photos are (a folder or files, often in `~/Downloads` or exported from Photos) and which place they belong to. Ask if either is unclear.
 
-- **US cities have no folder of their own.** The map works at state level, so Chicago photos go in the Illinois folder. `travel.yml` mentions `cities:` under states, but the template ignores that list.
+- **A US city's photos go one folder down from its state:** `United-States/Texas/San-Antonio/`, named like the city in `travel.yml` with spaces as hyphens. They show with the state's photos, each with a button that names the city and moves the map to it. If the city is not under the state's `cities:` in `travel.yml` yet, add it (`name`, `lat`, `lng`, 4 decimals) and tell the user which coordinates you used. A photo whose city is unknown goes directly in the state folder and shows without a city name. The checker lists each city under its state.
 - One batch can cover several places, for example a road trip through two states. Split the photos per place and ask the user if you can't tell which photo belongs where.
 
 ## 2. Find the folder, and add the place if it's new
@@ -38,6 +38,8 @@ Run the checker and find the place in its table. When the place is listed, its F
 If the checker warns that a new city is outside `map.world_bounds`, widen those bounds in `travel.yml` just enough to include it. Otherwise the default World view crops it out.
 
 If the trip included a US national park, set `visited: true` on it in `_data/national_parks.yml`.
+
+For a new US state, also add its official symbols to `_data/state_symbols.yml`: bird, flower, tree and mammals, with the names and wording from Wikipedia's lists of US state birds, flowers, trees and mammals. When a photo shows one of the state's symbols, set that symbol's `photo:` to the file name: the photo then comes first, labelled with the symbol. Only mark a photo the user confirms, or one that clearly shows the symbol, and tell the user which ones you marked.
 
 ## 3. Copy the photos in
 
