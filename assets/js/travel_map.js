@@ -479,9 +479,11 @@
 
   /**
    * Put each US city name beside its dot without covering another name. A
-   * name tries the right of its dot, then the left, below and above: first for
-   * a spot that also keeps clear of the other city dots, then for any spot
-   * clear of names. When every spot is taken, the name is hidden and only the
+   * name tries the right of its dot, then the left, below and above, then the
+   * four corners: first for a spot that also keeps clear of the other city
+   * dots, then for any spot clear of names. The corners help a city wedged
+   * between state names, such as St. Louis between Missouri and Illinois.
+   * When every spot is taken, the name is hidden and only the
    * dot shows; zooming in spreads the dots apart and brings the name back.
    * Names are placed in the order of travel.yml, so a city listed earlier
    * keeps its name. State names count as taken space.
@@ -494,7 +496,12 @@
     { direction: "right", offset: [9, 0] },
     { direction: "left", offset: [-9, 0] },
     { direction: "bottom", offset: [0, 9] },
-    { direction: "top", offset: [0, -9] }
+    { direction: "top", offset: [0, -9] },
+    // Corners: the name sits beside the dot, moved down or up by 9 pixels.
+    { direction: "right", offset: [9, 9] },
+    { direction: "right", offset: [9, -9] },
+    { direction: "left", offset: [-9, 9] },
+    { direction: "left", offset: [-9, -9] }
   ];
   var LABEL_GAP = 2; // pixels of clear space a name keeps from its neighbours
 
@@ -576,7 +583,8 @@
       }
       if (pick) {
         names.push(pick.box);
-        if (tip.options.direction !== pick.side.direction) {
+        if (entry.side !== pick.side) {
+          entry.side = pick.side;
           tip.options.direction = pick.side.direction;
           tip.options.offset = pick.side.offset;
           tip.update();
@@ -892,13 +900,13 @@
         marker.bindTooltip(city.name, {
           permanent: true,
           className: "travel-place-label",
-          direction: "right",
-          offset: [9, 0],
+          direction: LABEL_SIDES[0].direction,
+          offset: LABEL_SIDES[0].offset,
           interactive: false
         });
         usCitiesLayer.addLayer(marker);
         placeMarkers.push({ marker: marker, place: place });
-        usCityMarkers.push({ marker: marker, key: state.code + "|" + city.name });
+        usCityMarkers.push({ marker: marker, key: state.code + "|" + city.name, side: LABEL_SIDES[0] });
       });
     });
   }

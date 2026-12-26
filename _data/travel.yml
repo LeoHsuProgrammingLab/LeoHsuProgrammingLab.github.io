@@ -69,6 +69,9 @@ visited_states:
       - name: Kansas City
         lat: 39.0997
         lng: -94.5783
+      - name: Sikeston
+        lat: 36.8831
+        lng: -89.5878
   - code: TX
     note:
     cities:
@@ -84,18 +87,38 @@ visited_states:
       - name: Austin
         lat: 30.2672
         lng: -97.7431
+      - name: El Paso
+        lat: 31.7592
+        lng: -106.4886
+      - name: College Station
+        lat: 30.6014
+        lng: -96.3144
       - name: Galveston
         lat: 29.3014
         lng: -94.7950
       - name: Abilene
         lat: 32.4500
         lng: -99.7500
+      # Texarkana sits on the Texas-Arkansas line. This is Texarkana, Texas;
+      # Texarkana, Arkansas is at 33.4700, -94.0083.
+      - name: Texarkana
+        lat: 33.4761
+        lng: -94.1083
+      - name: Bryan
+        lat: 30.6744
+        lng: -96.3700
       - name: Huntsville
         lat: 30.7222
         lng: -95.5533
+      - name: Brenham
+        lat: 30.1672
+        lng: -96.3981
       - name: Port Lavaca
         lat: 28.6147
         lng: -96.6261
+      - name: Matagorda
+        lat: 28.6908
+        lng: -95.9675
       - name: Fort Stockton
         lat: 30.8914
         lng: -102.8850
@@ -105,19 +128,48 @@ visited_states:
       - name: Van Horn
         lat: 31.0425
         lng: -104.8331
+      - name: Somerville
+        lat: 30.3458
+        lng: -96.5311
       - name: Plantersville
         lat: 30.3331
         lng: -95.8631
   - code: AR
     note:
+    cities:
+      - name: Hot Springs
+        lat: 34.5036
+        lng: -93.0553
   - code: CO
     note:
+    cities:
+      - name: Denver
+        lat: 39.7400
+        lng: -104.9900
+      - name: Colorado Springs
+        lat: 38.8578
+        lng: -104.6058
   - code: IL
     note:
+    cities:
+      - name: Chicago
+        lat: 41.8819
+        lng: -87.6278
+      - name: Schaumburg
+        lat: 42.0303
+        lng: -88.0839
   - code: IN
     note:
+    cities:
+      - name: Indianapolis
+        lat: 39.7686
+        lng: -86.1581
   - code: OH
     note:
+    cities:
+      - name: Columbus
+        lat: 39.9622
+        lng: -83.0006
   - code: LA
     note:
     cities:
