@@ -8,8 +8,9 @@
 
   Photos are discovered automatically from folders under assets/img/gallery/:
   United-States/<State-Name>/ for a state, with one more folder level for each
-  of its `cities` (Texas/San-Antonio/), <Country>/ for a country with a shape,
-  and <Country>/<City>/ (or <Country>/<Region>/<City>/) for a city abroad.
+  of its `cities` (Texas/San-Antonio/), <Country>/ for a country with a shape
+  or counties, <Country>/<County>/ for a county (Taiwan/Changhua-County/), and
+  <Country>/<City>/ (or <Country>/<Region>/<City>/) for a city abroad.
 {%- endcomment -%}
 
 {%- assign tm = site.data.travel -%}
@@ -25,6 +26,9 @@
   {%- assign places_total = places_total | plus: c.cities.size -%}
 {%- endfor -%}
 {%- assign countries_total = tm.abroad | size -%}
+{%- assign county_countries = tm.abroad | where_exp: "c", "c.counties" -%}
+{%- comment -%} Countries without counties, for the "Besides Taiwan and the US" line. {%- endcomment -%}
+{%- assign other_countries = tm.abroad | where_exp: "c", "c.counties == nil" -%}
 
 {%- assign photo_exts = ".jpg,.jpeg,.png,.JPG,.JPEG,.PNG" | split: "," -%}
 {%- assign gallery_root = "/assets/img/gallery/" -%}
@@ -68,7 +72,7 @@
     Hover a lit-up place for photos, or click it to keep them open and see them all.
     Click a city name on a photo to see that city on the map.
     Drag to pan, click the map then scroll to zoom.
-    World and USA reframe the map; Parks, Cities and Labels switch map details on and off.
+    World, USA{% for c in county_countries %}{% if forloop.last %} and {% else %}, {% endif %}{{ c.country }}{% endfor %} reframe the map; Parks, Cities and Labels switch map details on and off.
   </p>
   <p class="travel-map__caption">
     {{ states_total }} states down, {{ states_left }} to go.
@@ -76,16 +80,16 @@
     &mdash; {{ parks_done }} visited, {{ parks_left }} to go.
   </p>
   <p class="travel-map__caption">
-    Beyond the US:
-    {% for c in tm.abroad %}{{ c.country }}{% if c.cities.size > 1 or c.cities.first.name != c.country %}{% if c.cities.size > 0 %} ({% for ci in c.cities %}{{ ci.name }}{% unless forloop.last %}, {% endunless %}{% endfor %}){% endif %}{% endif %}{% unless forloop.last %}{% if forloop.rindex == 2 %} and {% else %}, {% endif %}{% endunless %}{% endfor %}.
+    Besides {% for c in county_countries %}{{ c.country }} and {% endfor %}the US:
+    {% for c in other_countries %}{{ c.country }}{% if c.cities.size > 1 or c.cities.first.name != c.country %}{% if c.cities.size > 0 %} ({% for ci in c.cities %}{{ ci.name }}{% unless forloop.last %}, {% endunless %}{% endfor %}){% endif %}{% endif %}{% unless forloop.last %}{% if forloop.rindex == 2 %} and {% else %}, {% endif %}{% endunless %}{% endfor %}.
   </p>
 
   {%- comment -%} Config + data handed to assets/js/travel_map.js. {%- endcomment -%}
   <script type="application/json" id="travel-map-data">
   {
-    "geojson": {{ "/assets/json/us-states.geojson" | relative_url | jsonify }},
+    "geojson": {{ "/assets/json/us-states.geojson" | relative_url | bust_file_cache | jsonify }},
     "usCountry": {{ us_name | jsonify }},
-    "countriesGeojson": {{ "/assets/json/visited-countries.geojson" | relative_url | jsonify }},
+    "countriesGeojson": {{ "/assets/json/visited-countries.geojson" | relative_url | bust_file_cache | jsonify }},
     "view": {
       "defaultView": {{ tm.map.default_view | default: "world" | jsonify }},
       "usaSouthwest": {{ tm.map.bounds.southwest | jsonify }},
@@ -137,15 +141,50 @@
       {%- endfor -%}
     ],
     "countries": [
-      {%- assign shaped = tm.abroad | where_exp: "c", "c.shape" -%}
-      {%- for c in shaped -%}
+      {%- comment -%}
+        A country with `shape:` is one outline. A country with `counties:` is
+        drawn county by county; each county's photos come from its folder and
+        from the folders of the cities whose `region` is that county.
+      {%- endcomment -%}
+      {%- assign first_country = true -%}
+      {%- for c in tm.abroad -%}
+        {%- unless c.shape or c.counties -%}{%- continue -%}{%- endunless -%}
+        {%- unless first_country %},{% endunless %}{%- assign first_country = false -%}
         {%- assign dir = gallery_root | append: c.country | append: "/" | replace: " ", "-" -%}
         {
-          "name": {{ c.shape | jsonify }},
+          "name": {{ c.shape | default: c.country | jsonify }},
           "label": {{ c.country | jsonify }},
           "note": {{ c.note | default: "" | jsonify }},
-          "photos": [{% include travel_photos_json.html dir=dir tm=tm %}]
-        }{% unless forloop.last %},{% endunless %}
+          "photos": [{% include travel_photos_json.html dir=dir tm=tm %}],
+          "counties": [
+            {%- for co in c.counties -%}
+              {%- assign co_dir = dir | append: co.name | append: "/" | replace: " ", "-" -%}
+              {%- assign co_cities = c.cities | where: "region", co.name -%}
+              {%- capture co_photos -%}{% include travel_photos_json.html dir=co_dir tm=tm %}{%- endcapture -%}
+              {%- assign co_photos = co_photos | strip -%}
+              {%- for ci in co_cities -%}
+                {%- assign ci_dir = co_dir | append: ci.name | append: "/" | replace: " ", "-" -%}
+                {%- capture ci_photos -%}{% include travel_photos_json.html dir=ci_dir tm=tm city=ci.name %}{%- endcapture -%}
+                {%- assign ci_photos = ci_photos | strip -%}
+                {%- if ci_photos != "" -%}
+                  {%- if co_photos != "" -%}{%- assign co_photos = co_photos | append: "," -%}{%- endif -%}
+                  {%- assign co_photos = co_photos | append: ci_photos -%}
+                {%- endif -%}
+              {%- endfor -%}
+              {
+                "name": {{ co.name | jsonify }},
+                "note": {{ co.note | default: "" | jsonify }},
+                "cities": [
+                  {%- for ci in co_cities -%}
+                    { "name": {{ ci.name | jsonify }}, "lat": {{ ci.lat | jsonify }}, "lng": {{ ci.lng | jsonify }} }
+                    {%- unless forloop.last %},{% endunless -%}
+                  {%- endfor -%}
+                ],
+                "photos": [{{ co_photos }}]
+              }{% unless forloop.last %},{% endunless %}
+            {%- endfor -%}
+          ]
+        }
       {%- endfor -%}
     ],
     "places": [

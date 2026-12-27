@@ -8,9 +8,11 @@
 # Ticking a park:   flip `visited: false` to `true` in _data/national_parks.yml.
 # ---------------------------------------------------------------------------
 
-# The map has two framings, picked with the World / USA buttons.
-#   world -> everything that is lit up, from Brazil to Taiwan
-#   usa   -> the lower 48, where the state and park detail lives
+# The map has three framings, picked with the World / USA / Taiwan buttons.
+#   world  -> everything that is lit up, from Brazil to Taiwan
+#   usa    -> the lower 48, where the state and park detail lives
+#   taiwan -> the visited counties of Taiwan. Its frame comes from their
+#             outlines, not from this file.
 map:
   default_view: world
   # Tight around what is actually lit up: Colorado in the west, Japan in the
@@ -100,6 +102,9 @@ visited_states:
       - name: Abilene
         lat: 32.4500
         lng: -99.7500
+      - name: Waco
+        lat: 31.5492
+        lng: -97.1472
       - name: Bryan
         lat: 30.6744
         lng: -96.3700
@@ -168,6 +173,9 @@ visited_states:
       - name: Colorado Springs
         lat: 38.8356
         lng: -104.8210
+      - name: Dillon
+        lat: 39.6250
+        lng: -106.0431
   - code: IL
     note:
     cities:
@@ -207,6 +215,9 @@ visited_states:
       - name: Alamogordo
         lat: 32.8561
         lng: -105.9744
+      - name: Carlsbad
+        lat: 32.4119
+        lng: -104.2364
       - name: Eunice
         lat: 32.4353
         lng: -103.2125
@@ -231,24 +242,53 @@ us_country: United States
 #   shape    Natural Earth country name. Present means the whole country gets
 #            highlighted on the map. Leave it out for a country you have only
 #            passed through a city of.
-#   region   optional middle level, for a state or province.
+#   counties Only for Taiwan, in place of `shape`: the visited counties and
+#            cities, each drawn on its own like a US state, with its own photos.
+#            The country also gets its own button next to World and USA.
+#   region   optional middle level, for a state or province. In Taiwan, use the
+#            county name, so the city's photos also show with its county's.
 #
 # PHOTO FOLDERS mirror this tree under assets/img/gallery/, with spaces written
 # as hyphens. Nothing to configure; the path follows from the names above:
 #
 #   assets/img/gallery/United-States/Colorado/
 #   assets/img/gallery/Taiwan/                     <- anywhere in the country
+#   assets/img/gallery/Taiwan/Changhua-County/     <- the county
 #   assets/img/gallery/Taiwan/Changhua-County/Changhua/
 #   assets/img/gallery/Japan/Tokyo/                <- no region, so no middle level
 #   assets/img/gallery/Hong-Kong/                  <- city name matches the country
 #   assets/img/gallery/Brazil/Rio-de-Janeiro/
 #
-# After adding or removing a `shape:` run:
+# After adding or removing a `shape:` or a county, run:
 #   python3 bin/build_country_shapes.py
 abroad:
   - country: Taiwan
-    shape: Taiwan
     note: Home.
+    # 20 of the 22, in the government's official order. Not visited yet:
+    # Kinmen County and Lienchiang County (Matsu). Each name must match the
+    # English county name in the taiwan-atlas outlines. When two names would
+    # overlap on the map, the one listed first keeps its name.
+    counties:
+      - name: New Taipei City
+      - name: Taipei City
+      - name: Taoyuan City
+      - name: Taichung City
+      - name: Tainan City
+      - name: Kaohsiung City
+      - name: Yilan County
+      - name: Hsinchu County
+      - name: Miaoli County
+      - name: Changhua County
+      - name: Nantou County
+      - name: Yunlin County
+      - name: Chiayi County
+      - name: Pingtung County
+      - name: Taitung County
+      - name: Hualien County
+      - name: Penghu County
+      - name: Keelung City
+      - name: Hsinchu City
+      - name: Chiayi City
     cities:
       - name: Changhua
         region: Changhua County

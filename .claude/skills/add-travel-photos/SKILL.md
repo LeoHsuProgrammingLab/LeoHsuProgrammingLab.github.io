@@ -29,10 +29,11 @@ Run the checker and find the place in its table. When the place is listed, its F
 
 - **US state:** append `- code: XX` (two-letter postal code) under `visited_states`, with an optional `note:`. The folder will be `United-States/<State-Name>/`, using the name from `_data/us_states.yml` with spaces turned into hyphens. Alaska and Hawaii fall outside the USA view's lower-48 framing; mention that to the user.
 - **City abroad:** add it under its country's `cities:` with `name`, `lat` and `lng` (4 decimals, city centre). Add a `region:` only when the city should sit under a state or province, which adds a folder level (`Taiwan/Changhua-County/Changhua/`). Tell the user which coordinates you used so they can check them.
-- **New country:** add an `abroad:` entry with its `cities:`. A `shape:` lights up the whole country. The existing entries use one only for a country the user really knows (Taiwan, home). Countries passed through by city, like Japan and Brazil, get city pins only. When unsure, ask. With a shape:
+- **New country:** add an `abroad:` entry with its `cities:`. A `shape:` lights up the whole country. Use one only for a country the user really knows. Taiwan, home, goes one step further and is drawn by county (see below). Countries passed through by city, like Japan and Brazil, get city pins only. When unsure, ask. With a shape:
   - `shape` must be the Natural Earth country name.
   - Run `python3 bin/build_country_shapes.py`. It downloads outlines from jsDelivr and rewrites `assets/json/visited-countries.geojson`, which is committed along with the photos. If the name doesn't match, the script lists close matches.
   - Photos for a shaped country can also go straight into `<Country>/`.
+- **Taiwan** is drawn by county: it has `counties:` (only the visited ones) instead of a `shape:`. To add a county, add it there and run `python3 bin/build_country_shapes.py`. A photo from anywhere in a county goes in `Taiwan/<County>/`, for example `Taiwan/Hualien-County/`, and shows when that county is hovered. A city in Taiwan needs `region:` set to its county name, so its photos also show with the county's. The checker lists every county and its folder.
 - **A city with the same name as its country** (Hong Kong) uses the country folder.
 
 If the checker warns that a new city is outside `map.world_bounds`, widen those bounds in `travel.yml` just enough to include it. Otherwise the default World view crops it out.

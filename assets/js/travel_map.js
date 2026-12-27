@@ -5,6 +5,7 @@
  * state, drops a pin on every US national park, and shows a photo collage when
  * a visited state is hovered. Clicking a place keeps the collage open, with a
  * Close button and a button that opens a gallery of every photo and caption.
+ * Taiwan is drawn county by county in the same way, with its own view button.
  *
  * Design notes:
  *  - Tiles are requested with detectRetina, so HiDPI screens get the next zoom
@@ -147,6 +148,8 @@
       visitedFill: parseFloat(v("--travel-visited-fill-opacity", "0")),
       visitedHoverFill: parseFloat(v("--travel-visited-hover-fill-opacity", "0.18")),
       visitedWeight: parseFloat(v("--travel-visited-weight", "2.2")),
+      countyBorder: v("--travel-county-border", "#ffd24a"),
+      countyWeight: parseFloat(v("--travel-county-weight", "1.5")),
       scrim: v("--travel-scrim", "#070c16"),
       scrimFill: parseFloat(v("--travel-scrim-opacity", "0.62")),
       mask: v("--travel-mask", "#070c16"),
@@ -168,27 +171,32 @@
     return String(photo.src || "").split("/").pop();
   }
 
+  function byFileName(a, b) {
+    var x = fileName(a);
+    var y = fileName(b);
+    return x < y ? -1 : x > y ? 1 : 0;
+  }
+
   var statesByCode = {};
-  // US cities by "<state code>|<name>", the key a photo's city button carries.
-  var usCitiesByKey = {};
+  // Cities by "<card code>|<name>", the key a photo's city button carries.
+  // The card code is the state code for a US city ("TX|Austin"), and
+  // "<country>/<county>" for a city in a Taiwan county.
+  var citiesByKey = {};
   (CFG.states || []).forEach(function (s) {
     statesByCode[s.code] = s;
     (s.cities || []).forEach(function (c) {
-      usCitiesByKey[s.code + "|" + c.name] = {
+      citiesByKey[s.code + "|" + c.name] = {
         key: s.code + "|" + c.name,
         name: c.name,
         lat: c.lat,
-        lng: c.lng
+        lng: c.lng,
+        view: "usa"
       };
     });
     // A state's photos come from its own folder and from its city folders.
     // Sorting them by file name as one list keeps the rule every place follows:
     // the preview shows the first photos by file name.
-    s.photos = (s.photos || []).sort(function (a, b) {
-      var x = fileName(a);
-      var y = fileName(b);
-      return x < y ? -1 : x > y ? 1 : 0;
-    });
+    s.photos = (s.photos || []).sort(byFileName);
     // Photos of state symbols (_data/state_symbols.yml) go first, in the order
     // listed there, each carrying its symbol for the label.
     var front = [];
@@ -233,9 +241,41 @@
 
   var usName = CFG.usCountry || "United States";
 
+  // Countries drawn as one outline (`shape:` in travel.yml), by Natural Earth name.
   var countriesByName = {};
+  // Countries drawn county by county (`counties:` in travel.yml): Taiwan. Each
+  // gets its own view button, keyed by its name in lower case.
+  var countyCountries = [];
   (CFG.countries || []).forEach(function (c) {
-    countriesByName[c.name] = c;
+    if (!c.counties || !c.counties.length) {
+      countriesByName[c.name] = c;
+      return;
+    }
+    countyCountries.push(c);
+    c.view = c.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    VIEW_ORDER.push(c.view);
+    VIEW_LABELS[c.view] = c.label;
+    c.countyByName = {};
+    // The country's own card (its ring on the world map) shows every photo
+    // in the country: its own folder's and every county's.
+    var all = (c.photos || []).slice();
+    c.counties.forEach(function (county) {
+      c.countyByName[county.name] = county;
+      county.photos = (county.photos || []).sort(byFileName);
+      all = all.concat(county.photos);
+      var code = c.label + "/" + county.name;
+      (county.cities || []).forEach(function (city) {
+        citiesByKey[code + "|" + city.name] = {
+          key: code + "|" + city.name,
+          name: city.name,
+          lat: city.lat,
+          lng: city.lng,
+          view: c.view,
+          hasPin: true // a city abroad always has its own pin and name
+        };
+      });
+    });
+    c.allPhotos = all.sort(byFileName);
   });
 
   function plural(n, one, many) {
@@ -393,6 +433,18 @@
     };
   }
 
+  /** A county of Taiwan: styled like a visited state, with a thinner line. */
+  function styleCounty() {
+    return {
+      className: "travel-state travel-state--visited travel-county",
+      color: PAL.countyBorder,
+      weight: PAL.countyWeight,
+      opacity: 1,
+      fillColor: PAL.accentFill,
+      fillOpacity: currentView === "world" ? Math.max(PAL.visitedFill, 0.22) : PAL.visitedFill
+    };
+  }
+
   function placeStyle(place) {
     return {
       radius: place.home ? 7 : 5,
@@ -431,6 +483,9 @@
   function restyleAll() {
     if (statesLayer) statesLayer.setStyle(styleState);
     if (countriesLayer) countriesLayer.setStyle(styleCountry);
+    countyCountries.forEach(function (c) {
+      if (c.layer) c.layer.setStyle(styleCounty);
+    });
     if (maskLayer) maskLayer.setStyle(maskStyle());
     parkMarkers.forEach(function (entry) {
       entry.marker.setStyle(parkStyle(entry.park));
@@ -465,8 +520,23 @@
 
     restyleAll();
     syncCities();
-    if (!keepFrame) map.fitBounds(VIEWS[next]);
+    if (!keepFrame) map.fitBounds(VIEWS[next], framePadding(next));
     syncControls();
+  }
+
+  /**
+   * The map buttons sit in the top-right corner. Taiwan is tall and narrow, so
+   * its view keeps the island to the left of them, not under them, when that
+   * keeps the same zoom. On a narrow phone screen, moving it aside would
+   * shrink it, so there the island may go under the buttons.
+   */
+  function framePadding(view) {
+    if (view === "world" || view === "usa") return {};
+    var controls = root.querySelector(".travel-controls");
+    if (!controls) return {};
+    var pad = L.point(controls.offsetWidth + 20, 0);
+    if (map.getBoundsZoom(VIEWS[view], false, pad) < map.getBoundsZoom(VIEWS[view])) return {};
+    return { paddingBottomRight: pad };
   }
 
   /** US city dots go with the USA framing, like the park pins. */
@@ -539,12 +609,13 @@
     return { left: left, right: left + w, top: top, bottom: top + h };
   }
 
-  function pickSide(p, w, h, avoid) {
-    for (var i = 0; i < LABEL_SIDES.length; i++) {
-      var box = sideBox(p, w, h, LABEL_SIDES[i]);
+  function pickSide(p, w, h, avoid, sides) {
+    sides = sides || LABEL_SIDES;
+    for (var i = 0; i < sides.length; i++) {
+      var box = sideBox(p, w, h, sides[i]);
       var clear = true;
       for (var k = 0; k < avoid.length && clear; k++) clear = !overlapsAny(box, avoid[k]);
-      if (clear) return { side: LABEL_SIDES[i], box: box };
+      if (clear) return { side: sides[i], box: box };
     }
     return null;
   }
@@ -602,6 +673,8 @@
    * stays until the next click on the map (see the "preclick" handler).
    */
   var FOCUS_ZOOM = 7;
+  // Taiwan is far smaller than the US, so its cities need a closer zoom.
+  var COUNTY_FOCUS_ZOOM = 9;
   var focusLayer = null;
   var focusLabel = null;
   var focusedKey = null;
@@ -618,7 +691,7 @@
   function focusCity(city) {
     if (!city) return;
     if (focusLayer) map.removeLayer(focusLayer);
-    if (currentView !== "usa") setView("usa", true);
+    if (currentView !== city.view) setView(city.view, true);
 
     var at = L.latLng(city.lat, city.lng);
     var ring = L.circleMarker(at, {
@@ -631,19 +704,25 @@
       fill: false,
       className: "travel-city-pulse"
     });
-    var dot = L.circleMarker(at, L.extend(placeStyle({ home: false }), {
-      pane: "travel-cities",
-      interactive: false
-    }));
-    dot.bindTooltip(city.name, {
-      permanent: true,
-      className: "travel-place-label travel-place-label--focus",
-      direction: "right",
-      offset: [9, 0],
-      interactive: false
-    });
-    focusLayer = L.layerGroup([ring, dot]).addTo(map);
-    focusLabel = dot.getTooltip();
+    var layers = [ring];
+    var dot = null;
+    // A city abroad already shows its own pin and name; only the ring is added.
+    if (!city.hasPin) {
+      dot = L.circleMarker(at, L.extend(placeStyle({ home: false }), {
+        pane: "travel-cities",
+        interactive: false
+      }));
+      dot.bindTooltip(city.name, {
+        permanent: true,
+        className: "travel-place-label travel-place-label--focus",
+        direction: "right",
+        offset: [9, 0],
+        interactive: false
+      });
+      layers.push(dot);
+    }
+    focusLayer = L.layerGroup(layers).addTo(map);
+    focusLabel = dot ? dot.getTooltip() : null;
     focusedKey = city.key;
 
     // The map may have scrolled out of sight behind the photos.
@@ -652,20 +731,20 @@
       canvas.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
     }
 
-    var zoom = Math.max(map.getZoom(), FOCUS_ZOOM);
+    var zoom = Math.max(map.getZoom(), city.view === "usa" ? FOCUS_ZOOM : COUNTY_FOCUS_ZOOM);
     if (reduceMotion) map.setView(at, zoom, { animate: false });
     else map.flyTo(at, zoom, { duration: 1.1 });
     layoutCityLabels();
   }
 
-  /** Button with a pin and the city name, for a photo taken in a US city. */
+  /** Button with a pin and the city name, for a photo taken in a city. */
   var PIN_ICON =
     '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
       '<path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>' +
     "</svg>";
 
   function cityTagHTML(card, photo, modifier) {
-    var city = card.code && photo.city ? usCitiesByKey[card.code + "|" + photo.city] : null;
+    var city = card.code && photo.city ? citiesByKey[card.code + "|" + photo.city] : null;
     if (!city) return "";
     return (
       '<button type="button" class="travel-photo-city travel-photo-city--' + modifier + '"' +
@@ -678,7 +757,7 @@
 
   function cityFromEvent(e) {
     var btn = e.target.closest && e.target.closest("[data-travel-city]");
-    return btn ? usCitiesByKey[btn.getAttribute("data-travel-city")] || null : null;
+    return btn ? citiesByKey[btn.getAttribute("data-travel-city")] || null : null;
   }
 
   function syncZoomClass() {
@@ -691,13 +770,16 @@
    */
   var RING_MIN_PX = 26;
 
+  /** How many pixels the bounds cover on screen, on their longer side. */
+  function pixelSpan(bounds) {
+    var nw = map.latLngToLayerPoint(bounds.getNorthWest());
+    var se = map.latLngToLayerPoint(bounds.getSouthEast());
+    return Math.max(Math.abs(se.x - nw.x), Math.abs(se.y - nw.y));
+  }
+
   function syncCountryRings() {
     countryRings.forEach(function (entry) {
-      var b = entry.layer.getBounds();
-      var nw = map.latLngToLayerPoint(b.getNorthWest());
-      var se = map.latLngToLayerPoint(b.getSouthEast());
-      var span = Math.max(Math.abs(se.x - nw.x), Math.abs(se.y - nw.y));
-      var small = span < RING_MIN_PX;
+      var small = pixelSpan(entry.layer.getBounds()) < RING_MIN_PX;
       entry.ring.setStyle({ opacity: small ? 0.9 : 0 });
       if (entry.ring._path) {
         entry.ring._path.style.pointerEvents = small ? "all" : "none";
@@ -811,8 +893,8 @@
    * not findable. Each visited country also gets a ring at its centre that
    * fades out once you zoom in far enough to see the real shape.
    */
-  function addCountryRing(layer, card) {
-    var ring = L.circleMarker(layer.getBounds().getCenter(), {
+  function addCountryRing(layer, card, center) {
+    var ring = L.circleMarker(center || layer.getBounds().getCenter(), {
       radius: 11,
       color: PAL.accent,
       weight: 2,
@@ -852,6 +934,169 @@
         wireCard(layer, card, "travel-country-label", { direction: "center" });
         addCountryRing(layer, card);
       }
+    });
+  }
+
+  /* ---------------------------------------------------- Taiwan's counties */
+
+  /**
+   * A country with `counties:` (Taiwan) is drawn county by county, and each
+   * county works like a visited US state: hover for its photos, click to keep
+   * them open. The outlines come from visited-countries.geojson, built by
+   * bin/build_country_shapes.py, where each county carries its country, a
+   * point for its name, and its area.
+   */
+  function countyCard(country, county) {
+    var cities = (county.cities || []).map(function (c) { return c.name; });
+    return {
+      name: county.name,
+      where: country.label,
+      code: country.label + "/" + county.name, // lets a photo's city name find its city
+      note: county.note,
+      photos: county.photos,
+      meta: cities.length ? [cities.join(", ")] : []
+    };
+  }
+
+  /** The whole country, for its ring and name on the world map. */
+  function countryCard(country) {
+    return {
+      name: country.label,
+      note: country.note,
+      photos: country.allPhotos,
+      meta: [plural(country.counties.length, "county or city", "counties and cities")]
+    };
+  }
+
+  function wireCounty(layer, card) {
+    layer.on("mouseover", function (e) {
+      layer.setStyle({
+        fillOpacity: Math.max(PAL.visitedHoverFill, styleCounty().fillOpacity + 0.12),
+        weight: PAL.countyWeight + 1
+      });
+      if (layer.bringToFront) layer.bringToFront();
+      if (canHover) openPlace(card, e.containerPoint);
+    });
+    layer.on("mouseout", function () {
+      layer.setStyle(styleCounty());
+      if (canHover && !pinned) closePlace();
+    });
+    layer.on("click", function (e) {
+      if (e.originalEvent) L.DomEvent.stopPropagation(e.originalEvent);
+      pinned = true;
+      openPlace(card, e.containerPoint);
+    });
+  }
+
+  function nameTip(className, at, text) {
+    return L.tooltip({ permanent: true, direction: "center", className: className, interactive: false })
+      .setLatLng(at)
+      .setContent(esc(text))
+      .addTo(map);
+  }
+
+  function buildCounties(geo) {
+    countyCountries.forEach(function (country) {
+      var props = {};
+      var layer = L.geoJSON(geo, {
+        style: styleCounty,
+        bubblingMouseEvents: false,
+        filter: function (f) {
+          return f.properties.country === country.label &&
+            Object.prototype.hasOwnProperty.call(country.countyByName, f.properties.name);
+        },
+        onEachFeature: function (f, l) {
+          props[f.properties.name] = f.properties;
+          wireCounty(l, countyCard(country, country.countyByName[f.properties.name]));
+        }
+      }).addTo(map);
+
+      // The middle of the country, weighted by area: the middle of the main
+      // island, not of the sea between it and the small outlying islands.
+      var area = 0;
+      var lat = 0;
+      var lng = 0;
+      country.countyTips = [];
+      country.counties.forEach(function (county) {
+        var p = props[county.name];
+        if (!p) {
+          console.warn(
+            '[travel-map] "' + county.name + '" is not in visited-countries.geojson. ' +
+            "Run: python3 bin/build_country_shapes.py"
+          );
+          return;
+        }
+        area += p.area;
+        lat += p.label[1] * p.area;
+        lng += p.label[0] * p.area;
+        // In the order of travel.yml, which layoutCountyLabels() follows.
+        country.countyTips.push(nameTip("travel-county-label", [p.label[1], p.label[0]], county.name));
+      });
+      if (!area) {
+        map.removeLayer(layer);
+        return;
+      }
+
+      var center = L.latLng(lat / area, lng / area);
+      country.layer = layer;
+      country.nameTip = nameTip("travel-country-label", center, country.label);
+      addCountryRing(layer, countryCard(country), center);
+      VIEWS[country.view] = layer.getBounds().pad(0.04);
+    });
+  }
+
+  /**
+   * While a country drawn by county is small on screen, it shows one name
+   * ("Taiwan"). Once it covers COUNTY_NAMES_PX, the county names show instead.
+   * Names go in the order of travel.yml. Each sits on its county's name point,
+   * or a little above or below it when that spot would cover an earlier name
+   * or a city's dot or name. With no free spot, it stays hidden until you zoom
+   * in. Panning moves everything together, so this runs only after a zoom.
+   */
+  var COUNTY_NAMES_PX = 160;
+  var COUNTY_SIDES = [
+    { direction: "center", offset: [0, 0] },
+    { direction: "center", offset: [0, -11] },
+    { direction: "center", offset: [0, 11] }
+  ];
+
+  function layoutCountyLabels() {
+    if (!countyCountries.length) return;
+
+    // City pins abroad, and their names while they show, count as taken space.
+    var taken = [];
+    placeMarkers.forEach(function (entry) {
+      if (!placesLayer.hasLayer(entry.marker)) return;
+      var p = map.latLngToContainerPoint(entry.marker.getLatLng());
+      var r = entry.marker.getRadius() + 1;
+      taken.push({ left: p.x - r, right: p.x + r, top: p.y - r, bottom: p.y + r });
+      var tip = entry.marker.getTooltip();
+      var box = tip && boxOf(tip.getElement());
+      if (box) taken.push(box);
+    });
+
+    countyCountries.forEach(function (country) {
+      if (!country.layer) return;
+      var detailed = pixelSpan(country.layer.getBounds()) >= COUNTY_NAMES_PX;
+      var nameEl = country.nameTip.getElement();
+      if (nameEl) nameEl.classList.toggle("travel-country-label--hidden", detailed);
+      country.countyTips.forEach(function (tip) {
+        var el = tip.getElement();
+        if (!el) return;
+        var pick = null;
+        if (detailed && el.offsetWidth) {
+          var p = map.latLngToContainerPoint(tip.getLatLng());
+          pick = pickSide(p, el.offsetWidth, el.offsetHeight, [taken], COUNTY_SIDES);
+        }
+        if (pick) {
+          taken.push(pick.box);
+          if (tip.options.offset !== pick.side.offset) {
+            tip.options.offset = pick.side.offset;
+            tip.update();
+          }
+        }
+        el.classList.toggle("travel-county-label--hidden", !pick);
+      });
     });
   }
 
@@ -1620,6 +1865,7 @@
             );
           }
         });
+        buildCounties(world);
       }
 
       buildParks();
@@ -1627,16 +1873,21 @@
       buildUsCities();
       placesLayer.addTo(map);
 
+      function layoutLabels() {
+        layoutCityLabels();
+        layoutCountyLabels();
+      }
       map.on("zoomend", function () {
         syncZoomClass();
         syncCountryRings();
-        layoutCityLabels();
+        layoutLabels();
       });
       syncZoomClass();
       // Names change width once the web font arrives.
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutCityLabels);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutLabels);
 
       setView(currentView);
+      layoutCountyLabels();
 
       if (loadingEl) loadingEl.remove();
       root.classList.add("is-ready");

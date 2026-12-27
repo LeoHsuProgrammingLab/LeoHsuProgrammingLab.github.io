@@ -4,6 +4,8 @@
 # _includes/us_visited_states_map.html, counts the photos the site will pick up,
 # and flags anything that will silently not show. US cities are listed under
 # their state; their photos show with the state's, tagged with the city name.
+# Taiwan's counties (`counties:` in travel.yml) are listed under Taiwan, and
+# each one must have an outline in assets/json/visited-countries.geojson.
 # It also checks that each state symbol's `photo:` in _data/state_symbols.yml
 # names a photo of that state.
 #
@@ -67,22 +69,46 @@ us_name = tm['us_country'] || 'United States'
     warnings << "#{code} is outside the USA view's lower-48 framing; it shows only in the World view or when panned to"
   end
   places << { label: "#{name || code} (#{code})", kind: 'state', dir: folder(us_name, name || code),
-              site: ['states', ->(e) { e['code'] == code }], city: '' }
+              site: ->(d) { (d['states'] || []).find { |e| e['code'] == code } }, city: '' }
 
   # A US city's photos sit one folder down and are listed with the state's
   # photos, each tagged with the city name.
   (st['cities'] || []).each do |ci|
     cname = ci['name'].to_s
     places << { label: "  #{cname}, #{code}", kind: 'us-city', dir: folder(us_name, name || code, cname),
-                site: ['states', ->(e) { e['code'] == code }], city: cname }
+                site: ->(d) { (d['states'] || []).find { |e| e['code'] == code } }, city: cname }
     errors << "#{cname}, #{code}: missing lat/lng in travel.yml" if ci['lat'].nil? || ci['lng'].nil?
   end
 end
 
 abroad = tm['abroad'] || []
-abroad.select { |c| c['shape'] }.each do |c|
-  places << { label: "#{c['country']} (whole country)", kind: 'country', dir: folder(c['country']),
-              site: ['countries', ->(e) { e['name'] == c['shape'] }] }
+outlines_file = File.join(ROOT, 'assets/json/visited-countries.geojson')
+outlines = File.exist?(outlines_file) ? JSON.parse(File.read(outlines_file))['features'].map { |f| f['properties'] } : []
+abroad.select { |c| c['shape'] || c['counties'] }.each do |c|
+  country = c['country'].to_s
+  find_country = ->(d) { (d['countries'] || []).find { |e| e['label'] == country } }
+  places << { label: "#{country} (whole country)", kind: 'country', dir: folder(country), site: find_country }
+  if c['shape'] && outlines.none? { |o| o['country'].nil? && o['name'] == c['shape'] }
+    errors << "#{country}: no outline named #{c['shape'].inspect} in assets/json/visited-countries.geojson; " \
+              'run python3 bin/build_country_shapes.py'
+  end
+
+  # A county's photos show when its county is hovered, together with the
+  # photos of the cities whose `region` is that county.
+  counties = (c['counties'] || []).map { |co| co['name'].to_s }
+  counties.each do |co|
+    places << { label: "  #{co}, #{country}", kind: 'county', dir: folder(country, co), city: '',
+                site: ->(d) { (find_country.call(d) || {})['counties'].to_a.find { |e| e['name'] == co } } }
+    next if outlines.any? { |o| o['country'] == country && o['name'] == co }
+
+    errors << "#{co}, #{country}: no outline in assets/json/visited-countries.geojson; run python3 bin/build_country_shapes.py"
+  end
+  (c['cities'] || []).each do |ci|
+    next if counties.empty? || ci['name'] == country || counties.include?(ci['region'].to_s)
+
+    warnings << "#{ci['name']}, #{country}: its region #{ci['region'].inspect} is not one of the counties, " \
+                "so its photos show on its own pin only, not with a county's photos"
+  end
 end
 
 sw, ne = tm.dig('map', 'world_bounds', 'southwest'), tm.dig('map', 'world_bounds', 'northeast')
@@ -95,7 +121,7 @@ abroad.each do |c|
           end
     idx = city_index
     places << { label: "#{ci['name']}, #{c['country']}", kind: 'city', dir: dir,
-                site: ['places', ->(_e, i) { i == idx }] }
+                site: ->(d) { (d['places'] || [])[idx] } }
     city_index += 1
 
     lat, lng = ci['lat'], ci['lng']
@@ -183,9 +209,7 @@ if site
       data = JSON.parse(m[1])
       missing_thumbs = []
       places.each do |p|
-        key, match = p[:site]
-        list = data[key] || []
-        entry = list.each_with_index.find { |e, i| match.arity == 2 ? match.call(e, i) : match.call(e) }&.first
+        entry = p[:site].call(data)
         if entry.nil?
           errors << "#{p[:label]} is not in the built map data (stale build?)"
           next

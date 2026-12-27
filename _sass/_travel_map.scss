@@ -17,6 +17,9 @@
   --travel-visited-fill-opacity: 0;
   --travel-visited-hover-fill-opacity: 0.16;
   --travel-visited-weight: 2.2;
+  // Taiwan's counties: a thinner line, because 22 of them share one island.
+  --travel-county-border: #ffd24a;
+  --travel-county-weight: 1.5;
   --travel-scrim: #060b14;
   --travel-scrim-opacity: 0.55;
   --travel-mask: #04070e;
@@ -46,6 +49,8 @@
     --travel-visited-fill-opacity: 0;
     --travel-visited-hover-fill-opacity: 0.16;
     --travel-visited-weight: 2;
+    --travel-county-border: #{$purple-color};
+    --travel-county-weight: 1.4;
     --travel-scrim: #ffffff;
     --travel-scrim-opacity: 0.6;
     --travel-mask: #ffffff;
@@ -72,6 +77,9 @@
     --travel-visited-fill-opacity: 0.75;
     --travel-visited-hover-fill-opacity: 0.92;
     --travel-visited-weight: 1.4;
+    // White, because the counties are filled with the accent colour here.
+    --travel-county-border: #ffffff;
+    --travel-county-weight: 1;
     --travel-scrim: #dde1e7;
     --travel-scrim-opacity: 0.96;
     --travel-mask: #f2f4f7;
@@ -182,8 +190,9 @@
   }
 
   // The legend explains whichever framing is showing, so the four US entries
-  // and the three world entries never crowd each other.
-  &--view-world &__legend-item[data-view="usa"],
+  // and the three world entries never crowd each other. The Taiwan view uses
+  // the world entries.
+  &:not(.travel-map--view-usa) &__legend-item[data-view="usa"],
   &--view-usa &__legend-item[data-view="world"] {
     display: none;
   }
@@ -349,8 +358,37 @@
 // State names are US-framing furniture; at world scale they pile onto a
 // continent nobody is looking at. City names only appear once there is room
 // for them, which is why they wait for a zoom level.
-.travel-map--view-world .leaflet-tooltip.travel-label {
+.travel-map:not(.travel-map--view-usa) .leaflet-tooltip.travel-label {
   display: none;
+}
+
+// County names on Taiwan, placed by layoutCountyLabels() in travel_map.js.
+.leaflet-tooltip.travel-county-label {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--travel-label-color);
+  text-shadow: var(--travel-label-shadow);
+  pointer-events: none;
+
+  &::before {
+    display: none;
+  }
+}
+
+// A county name with no free space, and the country name while the county
+// names show. `visibility` rather than `display`, so the script can still
+// measure them.
+.leaflet-tooltip.travel-county-label--hidden,
+.leaflet-tooltip.travel-country-label--hidden {
+  visibility: hidden;
 }
 
 .travel-map:not(.is-zoomed) .leaflet-tooltip.travel-place-label {
