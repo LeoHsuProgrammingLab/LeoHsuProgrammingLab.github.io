@@ -66,15 +66,19 @@ visited_states:
       - name: St. Louis
         lat: 38.6272
         lng: -90.1978
-      - name: Kansas City
-        lat: 39.0997
-        lng: -94.5783
       - name: Sikeston
         lat: 36.8831
         lng: -89.5878
+      - name: St. Charles
+        lat: 38.7890
+        lng: -90.5140
   - code: TX
     note:
     cities:
+      # Listed first so its name wins when names would overlap.
+      - name: College Station
+        lat: 30.6014
+        lng: -96.3144
       - name: Houston
         lat: 29.7567
         lng: -95.3653
@@ -90,20 +94,12 @@ visited_states:
       - name: El Paso
         lat: 31.7592
         lng: -106.4886
-      - name: College Station
-        lat: 30.6014
-        lng: -96.3144
       - name: Galveston
         lat: 29.3014
         lng: -94.7950
       - name: Abilene
         lat: 32.4500
         lng: -99.7500
-      # Texarkana sits on the Texas-Arkansas line. This is Texarkana, Texas;
-      # Texarkana, Arkansas is at 33.4700, -94.0083.
-      - name: Texarkana
-        lat: 33.4761
-        lng: -94.1083
       - name: Bryan
         lat: 30.6744
         lng: -96.3700
@@ -119,6 +115,9 @@ visited_states:
       - name: Matagorda
         lat: 28.6908
         lng: -95.9675
+      - name: Freeport
+        lat: 28.9594
+        lng: -95.3569
       - name: Fort Stockton
         lat: 30.8914
         lng: -102.8850
@@ -128,6 +127,16 @@ visited_states:
       - name: Van Horn
         lat: 31.0425
         lng: -104.8331
+      - name: Marfa
+        lat: 30.3106
+        lng: -104.0256
+      # Prada Marfa stands just outside Valentine, 60 km from Marfa.
+      - name: Valentine
+        lat: 30.5881
+        lng: -104.4983
+      - name: Terlingua
+        lat: 29.2992
+        lng: -103.5794
       - name: Somerville
         lat: 30.3458
         lng: -96.5311
@@ -140,15 +149,25 @@ visited_states:
       - name: Hot Springs
         lat: 34.5036
         lng: -93.0553
+      # Texarkana is one city split by the Texas-Arkansas line, so its dot sits
+      # on the line: the US Post Office and Courthouse, which stands in both
+      # states. It is listed here, so its photos go in Arkansas/Texarkana/.
+      - name: Texarkana
+        lat: 33.4250
+        lng: -94.0428
+      - name: Benton
+        lat: 34.5792
+        lng: -92.5714
   - code: CO
     note:
     cities:
       - name: Denver
         lat: 39.7400
         lng: -104.9900
+      # Downtown (City Hall). Wikipedia's point for the city is 19 km east.
       - name: Colorado Springs
-        lat: 38.8578
-        lng: -104.6058
+        lat: 38.8356
+        lng: -104.8210
   - code: IL
     note:
     cities:
@@ -188,12 +207,19 @@ visited_states:
       - name: Alamogordo
         lat: 32.8561
         lng: -105.9744
+      - name: Eunice
+        lat: 32.4353
+        lng: -103.2125
   - code: KS
     note:
     cities:
       - name: Wichita
         lat: 37.6889
         lng: -97.3361
+      # Kansas City, Kansas: Joe's KC BBQ and Kaw Point Park.
+      - name: Kansas City
+        lat: 39.1067
+        lng: -94.6764
 
 # The name the US appears under, in the collage and in the folder tree.
 us_country: United States
