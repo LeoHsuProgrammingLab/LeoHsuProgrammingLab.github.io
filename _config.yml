@@ -113,6 +113,9 @@ contact_note: >
 
 google_analytics:  # your Google Analytics measurement ID (format: G-XXXXXXXXXX)
 cronitor_analytics:  # cronitor RUM analytics site ID (format: XXXXXXXXX)
+# GoatCounter site code: the "xxx" in https://xxx.goatcounter.com. Counting runs only in
+# production builds (the deploy), not on the local server. /beyond/stats/ links to the dashboard.
+goatcounter_code: leodream251324
 
 google_site_verification:  # your google-site-verification ID (Google Search Console)
 bing_site_verification:  # out your bing-site-verification ID (Bing Webmaster)

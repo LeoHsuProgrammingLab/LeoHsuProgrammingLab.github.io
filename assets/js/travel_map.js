@@ -1546,7 +1546,18 @@
 
   /** Every place opens the spread, photos or not. */
   function openPlace(card, containerPoint) {
+    if (pinned) track("pin", card.name);
     showSpread(card, toViewport(containerPoint));
+  }
+
+  // Count a map action in GoatCounter as an event such as "map-pin: Texas".
+  // window.goatcounter exists only when the deployed site loads GoatCounter
+  // (_includes/scripts/analytics.html), so this does nothing locally.
+  function track(action, name) {
+    var gc = window.goatcounter;
+    if (!gc || typeof gc.count !== "function") return;
+    var label = "map-" + action + (name ? ": " + name : "");
+    gc.count({ path: label, title: label, event: true });
   }
 
   function closePlace() {
@@ -1644,6 +1655,7 @@
   function openGallery(card) {
     var photos = card.photos || [];
     if (!photos.length) return;
+    track("gallery", card.name);
     var el = ensureGallery();
     window.clearTimeout(galleryTimer);
 
@@ -1772,6 +1784,7 @@
         L.DomEvent.on(btn, "click", function (e) {
           L.DomEvent.stop(e);
           setView(key);
+          track("view", VIEW_LABELS[key]);
         });
       });
 
