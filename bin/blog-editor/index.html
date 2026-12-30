@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blog editor</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 250px minmax(380px, 1fr) minmax(380px, 1fr);
+         font: 14px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; color: #222; }
+  button { font: inherit; padding: 5px 11px; border: 1px solid #bbb; background: #fff; border-radius: 4px; cursor: pointer; }
+  button:hover { background: #f2f2f2; }
+  button.primary { background: #2f6fde; color: #fff; border-color: #2f6fde; }
+  button:disabled { opacity: .5; cursor: default; }
+  /* list */
+  #side { border-right: 1px solid #ddd; background: #fafafa; display: flex; flex-direction: column; min-height: 0; }
+  #side header { padding: 12px; border-bottom: 1px solid #ddd; }
+  #side h1 { font-size: 16px; margin: 0 0 8px; }
+  #list { overflow-y: auto; flex: 1; }
+  .group { font-size: 11px; font-weight: 700; color: #777; text-transform: uppercase; letter-spacing: .05em; padding: 12px 12px 4px; }
+  .item { padding: 7px 12px; cursor: pointer; border-left: 3px solid transparent; }
+  .item:hover { background: #f0f0f0; }
+  .item.active { background: #e6eefc; border-left-color: #2f6fde; }
+  .item .t { font-weight: 600; }
+  .item .m { font-size: 12px; color: #777; }
+  .empty { padding: 4px 12px; color: #999; font-size: 13px; }
+  #side footer { padding: 10px 12px; border-top: 1px solid #ddd; font-size: 12px; color: #666; }
+  /* editor */
+  #edit { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid #ddd; }
+  #fields { padding: 10px 12px 4px; display: grid; grid-template-columns: 90px 1fr; gap: 6px 8px; align-items: center; }
+  #fields label { color: #555; font-size: 13px; }
+  #fields input { font: inherit; padding: 5px 7px; border: 1px solid #ccc; border-radius: 4px; width: 100%; }
+  #title { font-size: 17px !important; font-weight: 600; }
+  .hint { grid-column: 2; font-size: 12px; color: #888; margin-top: -4px; }
+  #bar { display: flex; gap: 6px; align-items: center; padding: 6px 12px; flex-wrap: wrap; }
+  #status { margin-left: auto; font-size: 12px; color: #777; }
+  #status.err { color: #b3261e; }
+  #mdwrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 12px 12px; }
+  #mdwrap .EasyMDEContainer { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #mdwrap .CodeMirror { flex: 1; min-height: 0; font-size: 15px; }
+  #md { width: 100%; flex: 1; font: 15px/1.5 ui-monospace, Menlo, monospace; }
+  #drop { display: none; position: absolute; inset: 0; background: rgba(47,111,222,.12); border: 3px dashed #2f6fde;
+          color: #2f6fde; font-size: 18px; font-weight: 600; align-items: center; justify-content: center; z-index: 20; pointer-events: none; }
+  #edit { position: relative; }
+  /* preview */
+  #prev { display: flex; flex-direction: column; min-width: 0; }
+  #prevbar { padding: 8px 12px; border-bottom: 1px solid #ddd; display: flex; gap: 8px; align-items: center; font-size: 13px; color: #555; }
+  #prevbar .url { font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+  #welcome { grid-column: 2 / 4; display: flex; align-items: center; justify-content: center; color: #666; flex-direction: column; gap: 10px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<aside id="side">
+  <header>
+    <h1>Blog posts</h1>
+    <button class="primary" id="newBtn">+ New post</button>
+  </header>
+  <div id="list"></div>
+  <footer id="jk">Checking the preview server ...</footer>
+</aside>
+
+<section id="welcome">
+  <div style="font-size:16px">Choose a post on the left, or click <b>+ New post</b>.</div>
+  <div style="font-size:13px">Drafts stay on your Mac. A post goes live only after "Publish" and a git push.</div>
+</section>
+
+<section id="edit" class="hidden">
+  <div id="fields">
+    <label for="title">Title</label><input id="title">
+    <label for="description">Description</label><input id="description">
+    <div class="hint">One sentence for the blog list and link previews.</div>
+    <label for="tags">Tags</label><input id="tags" placeholder="research travel">
+    <div class="hint">Separate tags with spaces.</div>
+    <label for="date">Date</label><input id="date" placeholder="2027-01-05 09:00:00-0600">
+    <div class="hint">The post's date. "Publish" puts this date in the file name.</div>
+  </div>
+  <div id="bar">
+    <button id="imgBtn" title="Or drag an image into the text">Add image</button>
+    <input type="file" id="imgFile" accept="image/*" class="hidden" multiple>
+    <button id="pubBtn" class="primary">Publish</button>
+    <button id="unpubBtn" class="hidden">Move back to drafts</button>
+    <span id="status"></span>
+  </div>
+  <div id="mdwrap"><textarea id="md"></textarea></div>
+  <div id="drop">Drop the image to add it</div>
+</section>
+
+<section id="prev" class="hidden">
+  <div id="prevbar"><b>Preview</b><span class="url" id="purl"></span>
+    <button id="openBtn">Open in new tab</button></div>
+  <iframe id="frame" title="Preview"></iframe>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let posts = [], cur = null, mde = null, dirty = false, saveTimer = null, saving = false;
+let scrollY = 0, wantUrl = "";
+
+async function call(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Blog-Editor": "1" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function status(text, err) { const s = $("status"); s.textContent = text; s.className = err ? "err" : ""; }
+
+// ---------- editor ----------
+function getBody() { return mde ? mde.value() : $("md").value; }
+function setBody(v) { if (mde) { mde.value(v); mde.codemirror.clearHistory(); } else $("md").value = v; }
+function insertText(t) {
+  if (mde) { const cm = mde.codemirror; cm.replaceSelection(t); cm.focus(); }
+  else { const a = $("md"); const i = a.selectionStart; a.value = a.value.slice(0, i) + t + a.value.slice(a.selectionEnd); }
+  changed();
+}
+if (window.EasyMDE) {
+  mde = new EasyMDE({ element: $("md"), spellChecker: false, status: ["words"], autoDownloadFontAwesome: true,
+    toolbar: ["bold", "italic", "heading-2", "heading-3", "|", "quote", "unordered-list", "ordered-list", "|",
+              "link", "code", "table", "|", "undo", "redo", "|", "guide"],
+    minHeight: "200px", forceSync: false, indentWithTabs: false, tabSize: 2 });
+  mde.codemirror.on("change", (cm, ch) => { if (ch.origin !== "setValue") changed(); });
+} else {
+  $("md").addEventListener("input", changed);
+}
+["title", "description", "tags", "date"].forEach(id => $(id).addEventListener("input", changed));
+
+function changed() {
+  if (!cur) return;
+  dirty = true; status("Not saved yet ...");
+  clearTimeout(saveTimer); saveTimer = setTimeout(save, 1200);
+}
+async function save() {
+  if (!cur || !dirty || saving) return;
+  saving = true; dirty = false;
+  try {
+    const p = await call("/api/save", { file: cur.file, body: getBody(),
+      fields: { title: $("title").value, description: $("description").value, tags: $("tags").value, date: $("date").value } });
+    const urlChanged = p.url !== cur.url;
+    cur = { ...cur, ...p };
+    status("Saved " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+    if (urlChanged) showPreview(true);
+    refreshList();
+  } catch (e) { status("Could not save: " + e.message, true); dirty = true; }
+  saving = false;
+  if (dirty) { clearTimeout(saveTimer); saveTimer = setTimeout(save, 1200); }
+}
+window.addEventListener("beforeunload", e => { if (dirty) { save(); e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); clearTimeout(saveTimer); save(); } });
+
+// ---------- list ----------
+function fmtDate(p) { return p.date ? p.date.slice(0, 10) : "no date"; }
+function renderList() {
+  const list = $("list"); list.innerHTML = "";
+  for (const [kind, label] of [["drafts", "Drafts"], ["posts", "Published"]]) {
+    const g = document.createElement("div"); g.className = "group"; g.textContent = label; list.appendChild(g);
+    const items = posts.filter(p => p.kind === kind);
+    if (!items.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "None yet"; list.appendChild(e); }
+    for (const p of items) {
+      const el = document.createElement("div");
+      el.className = "item" + (cur && cur.file === p.file ? " active" : "");
+      el.innerHTML = '<div class="t"></div><div class="m"></div>';
+      el.querySelector(".t").textContent = p.title;
+      el.querySelector(".m").textContent = `${fmtDate(p)} · ${p.words} words`;
+      el.addEventListener("click", () => openPost(p.file));
+      list.appendChild(el);
+    }
+  }
+}
+async function refreshList() {
+  try {
+    const j = await call("/api/posts");
+    posts = j.posts; renderList();
+    $("jk").textContent = j.jekyll ? "Preview server: running" : (j.starting ? "Starting the preview server (about 30 s) ..." : "Preview server: not running");
+    return j;
+  } catch (e) { $("jk").textContent = "Editor server stopped. Restart it in Terminal."; }
+}
+
+async function openPost(file) {
+  if (dirty) await save();
+  const p = await call("/api/post?file=" + encodeURIComponent(file));
+  cur = p; dirty = false;
+  ["title", "description", "tags", "date"].forEach(k => $(k).value = p.fields[k] || "");
+  setBody(p.body);
+  $("welcome").classList.add("hidden"); $("edit").classList.remove("hidden"); $("prev").classList.remove("hidden");
+  $("pubBtn").classList.toggle("hidden", p.kind !== "drafts");
+  $("unpubBtn").classList.toggle("hidden", p.kind !== "posts");
+  status(p.kind === "drafts" ? "Draft: only on your Mac" : "Published: live after the next git push");
+  scrollY = 0; showPreview(true); renderList();
+  history.replaceState(null, "", "#" + p.file);
+  if (mde) setTimeout(() => mde.codemirror.refresh(), 0);
+}
+
+$("newBtn").addEventListener("click", async () => {
+  const title = prompt("Title of the new post:");
+  if (!title) return;
+  try { const p = await call("/api/new", { title }); await refreshList(); openPost(p.file); }
+  catch (e) { alert(e.message); }
+});
+
+$("pubBtn").addEventListener("click", async () => {
+  if (dirty) await save();
+  if (!confirm(`Publish "${cur.title}"?\n\nThis moves it to _posts/ with the date ${fmtDate(cur)} in the file name. ` +
+               `It goes live on your site after you commit and push.`)) return;
+  try { const p = await call("/api/publish", { file: cur.file }); await refreshList(); openPost(p.file); }
+  catch (e) { alert(e.message); }
+});
+$("unpubBtn").addEventListener("click", async () => {
+  if (dirty) await save();
+  if (!confirm(`Move "${cur.title}" back to drafts?\n\nAfter the next git push it is no longer on your site.`)) return;
+  try { const p = await call("/api/unpublish", { file: cur.file }); await refreshList(); openPost(p.file); }
+  catch (e) { alert(e.message); }
+});
+
+// ---------- images ----------
+async function addImages(files) {
+  for (const f of files) {
+    if (!f.type.startsWith("image/") && !/\.heic$/i.test(f.name)) continue;
+    status("Adding image " + f.name + " ...");
+    const data = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result.split(",")[1]); r.readAsDataURL(f); });
+    try {
+      const j = await call("/api/image", { slug: cur.slug, name: f.name, data });
+      insertText(`\n{% include figure.html path="${j.path}" class="img-fluid rounded z-depth-1" zoomable=true caption="" %}\n`);
+      status("Image added: " + j.path);
+    } catch (e) { status("Image failed: " + e.message, true); }
+  }
+}
+$("imgBtn").addEventListener("click", () => $("imgFile").click());
+$("imgFile").addEventListener("change", e => { addImages([...e.target.files]); e.target.value = ""; });
+let dragDepth = 0;
+$("edit").addEventListener("dragenter", e => { if (e.dataTransfer.types.includes("Files")) { dragDepth++; $("drop").style.display = "flex"; } });
+$("edit").addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("drop").style.display = "none"; } });
+$("edit").addEventListener("dragover", e => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); });
+$("edit").addEventListener("drop", e => {
+  if (!e.dataTransfer.files.length) return;
+  e.preventDefault(); e.stopPropagation(); dragDepth = 0; $("drop").style.display = "none";
+  if (mde) { const pos = mde.codemirror.coordsChar({ left: e.clientX, top: e.clientY }); mde.codemirror.setCursor(pos); }
+  addImages([...e.dataTransfer.files]);
+}, true);
+document.addEventListener("paste", e => {
+  const files = [...(e.clipboardData || {}).files || []];
+  if (cur && files.length) { e.preventDefault(); addImages(files); }
+});
+
+// ---------- preview ----------
+// The preview page comes through the editor server, so it has the same origin and the
+// scroll position survives each reload. Jekyll's livereload reloads it after every save.
+function showPreview(reset) {
+  wantUrl = cur.url;
+  $("purl").textContent = "http://localhost:4000" + cur.url;
+  if (reset) scrollY = 0;
+  $("frame").src = cur.url + "?editor=" + Date.now();
+}
+$("frame").addEventListener("load", () => {
+  let w; try { w = $("frame").contentWindow; w.document; } catch (e) { return; }
+  if (scrollY) w.scrollTo(0, scrollY);
+  w.addEventListener("scroll", () => { scrollY = w.scrollY; });
+  if (w.document.title.indexOf("404") >= 0 || /not running/.test(w.document.body.innerText || "")) {
+    setTimeout(() => { if (cur && cur.url === wantUrl) $("frame").src = cur.url + "?editor=" + Date.now(); }, 3000);
+  }
+});
+$("openBtn").addEventListener("click", () => window.open("http://localhost:4000" + cur.url, "_blank"));
+
+refreshList().then(() => {
+  const want = decodeURIComponent(location.hash.slice(1));
+  if (want && posts.some(p => p.file === want)) openPost(want);
+});
+setInterval(refreshList, 10000);
+</script>
+</body>
+</html>

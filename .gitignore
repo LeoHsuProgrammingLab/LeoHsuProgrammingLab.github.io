@@ -15,3 +15,6 @@ vendor
 
 # personal Claude Code permissions for this machine
 .claude/settings.local.json
+
+# blog editor: log of the Jekyll server it starts
+bin/blog-editor/jekyll.log

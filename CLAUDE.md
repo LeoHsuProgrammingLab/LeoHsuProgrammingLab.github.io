@@ -73,7 +73,7 @@ A push to `master` runs `.github/workflows/deploy.yml`. It uses Ruby `'3.3'` (th
 | Publications | `_bibliography/papers.bib`. `selected={true}` puts a paper on the homepage. `preview={file}` loads from `assets/img/publication_preview/`. The other custom fields are listed in `filtered_bibtex_keywords` in `_config.yml`. |
 | Social links, CV link | `_config.yml` (`*_username`, `scholar_userid`, `cv_url`, …) |
 | Navigation | Pages in `_pages/` with `nav: true` and `nav_order`. The blog's position is `blog_nav_order` in `_config.yml`. A subpage sets `nav_parent` to highlight its parent tab. |
-| Blog | There is no `_posts/` folder yet. Start from `_drafts/0000-00-00-template.md`, which lists the publishing steps. `_al_folio_examples/` holds upstream's demo posts for reference and is not built. |
+| Blog | Drafts are `_drafts/<slug>.md`, published posts `_posts/YYYY-MM-DD-<slug>.md`, and each post's images `assets/img/blog/<slug>/`. The local editor `bin/blog-editor/` (double-click `start.command`, or `python3 bin/blog-editor/server.py --open`) edits them at http://localhost:4001/editor/ with a live preview from the Jekyll server, which it starts with `--drafts` when port 4000 is free. A post goes live only after Publish and a push. Its user guide is `bin/blog-editor/README.md`. The blog is out of the nav bar until `blog_nav_title` is set in `_config.yml`. `_drafts/0000-00-00-template.md` shows the Markdown features; `_al_folio_examples/` holds upstream's demo posts for reference and is not built. |
 
 ## Travel map (`/beyond/`, `_pages/beyond_research.md`)
 
