@@ -60,6 +60,9 @@
 {%- if site.blogger_url -%}
 <a href="{{ site.blogger_url }}" title="Blogger"><i class="fab fa-blogger-b"></i></a>
 {% endif %}
+{%- if site.inaturalist_username -%}
+<a href="https://www.inaturalist.org/people/{{ site.inaturalist_username }}" title="iNaturalist"><i class="ai ai-inaturalist"></i></a>
+{% endif %}
 {%- if site.work_url -%}
 <a href="{{ site.work_url }}" title="Work"><i class="fas fa-briefcase"></i></a>
 {% endif %}
